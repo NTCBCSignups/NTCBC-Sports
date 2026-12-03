@@ -28,6 +28,7 @@ import {
 } from "@/config/config-resolver";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { formatDate, formatTime } from "@/lib/format";
+import { isSessionDayAfterStart } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import { sessionTypePillClass } from "@/lib/session-type-pill";
 import { LoadingContent } from "@/components/sports/loading-content";
@@ -51,6 +52,7 @@ async function SessionSignupsContent({
   signupRole,
   playerCap,
   viewData,
+  preferDevotional,
   isSessionAdmin,
   tabLabel,
   signupConfirmationDialog,
@@ -63,6 +65,7 @@ async function SessionSignupsContent({
   signupRole: Role;
   playerCap: number | null;
   viewData: StoredViewInstance[];
+  preferDevotional: boolean;
   isSessionAdmin: boolean;
   tabLabel: string;
   signupConfirmationDialog?: SignupConfirmationDialog;
@@ -120,6 +123,7 @@ async function SessionSignupsContent({
         playerCap={playerCap}
         currentUserId={userId}
         viewData={viewData}
+        preferDevotional={preferDevotional}
         isSessionAdmin={isSessionAdmin}
         userRole={userRole}
       />
@@ -347,6 +351,7 @@ export default async function SessionDetailPage({
           signupRole={tab.permissions[AccessLevel.signup]}
           playerCap={session.player_cap}
           viewData={Array.isArray(session.alt_session_views) ? session.alt_session_views : []}
+          preferDevotional={isSessionDayAfterStart(session.date, session.time_start)}
           isSessionAdmin={isSessionAdmin}
           tabLabel={tab.label}
           signupConfirmationDialog={tab.signupConfirmationDialog}
