@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import AttendanceView from "@/components/sports/session/session-views/attendance-view";
 import ViewToggle from "@/components/sports/session/view-toggle";
 import EditViewsDialog from "@/components/sports/session/edit-views-dialog";
@@ -28,13 +28,15 @@ interface SessionViewSectionProps {
   playerCap: number | null;
   currentUserId: string | null;
   viewData: StoredViewInstance[];
+  preferDevotional: boolean;
   isSessionAdmin: boolean;
   userRole: Role;
 }
 
 /**
  * Client wrapper for the session views section on the session detail page.
- * Manages toggle state between views via local state for instant switching.
+ * The URL selects the active view. Without a `view` parameter, an enabled
+ * devotional takes priority from session start until the end of the session day.
  *
  * - Empty viewData: shows full attendance table (no views configured yet).
  * - Non-empty, all disabled: shows collapsed hint (count + user's row).
@@ -48,12 +50,12 @@ export default function SessionViewSection({
   playerCap,
   currentUserId,
   viewData,
+  preferDevotional,
   isSessionAdmin,
   userRole,
 }: SessionViewSectionProps) {
-  const searchParams = useSearchParams();
+  const requestedView = useSearchParams().get("view");
   const sectionRef = useRef<HTMLDivElement>(null);
-  const [activeView, setActiveView] = useState<string | null>(searchParams.get("view"));
   const editViewsRef = useRef<EditViewsDialogHandle>(null);
 
   // Scroll to section on mount if hash matches anchor
@@ -64,7 +66,6 @@ export default function SessionViewSection({
   }, []);
 
   const handleViewChange = (viewId: string | null) => {
-    setActiveView(viewId);
     const params = new URLSearchParams(window.location.search);
     if (viewId) {
       params.set("view", viewId);
@@ -149,18 +150,16 @@ export default function SessionViewSection({
   if (accessibleViews.length === 0) return null;
 
   // From accessible views, filter to enabled ones for the toggle
-  const configuredViews = accessibleViews
-    .filter((v) => v.enabled !== false)
-    .map((v) => ({ id: String(v.id), label: v.label }));
-
-  const resolvedView =
-    configuredViews.length > 0
-      ? configuredViews.some((v) => v.id === activeView)
-        ? activeView!
-        : configuredViews[0]!.id
-      : null;
-
-  const activeInstance = resolvedView ? viewData.find((v) => v.id === Number(resolvedView)) : null;
+  const enabledViews = accessibleViews.filter((v) => v.enabled !== false);
+  const configuredViews = enabledViews.map((v) => ({ id: String(v.id), label: v.label }));
+  const preferredInstance =
+    requestedView !== null
+      ? enabledViews.find((v) => String(v.id) === requestedView)
+      : preferDevotional
+        ? enabledViews.find((v) => v.type === "devotionalView")
+        : undefined;
+  const activeInstance = preferredInstance ?? enabledViews[0];
+  const resolvedView = activeInstance ? String(activeInstance.id) : null;
   const entry = activeInstance ? getSessionView(activeInstance.type) : undefined;
 
   return (
@@ -193,13 +192,13 @@ export default function SessionViewSection({
         {adminButtons}
       </div>
 
-      {resolvedView && entry ? (
+      {activeInstance && entry ? (
         <entry.ViewComponent
           signups={signups}
           teamMemberIds={teamMemberIds}
           playerCap={playerCap}
           currentUserId={currentUserId}
-          viewData={activeInstance!.data}
+          viewData={activeInstance.data}
           isSessionAdmin={isSessionAdmin}
           sport={sport}
           sessionId={sessionId}

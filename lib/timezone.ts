@@ -1,4 +1,4 @@
-import { formatInTimeZone } from "date-fns-tz";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 /**
  * League-wide default timezone. Used to decide when a session's `date`
@@ -31,6 +31,14 @@ export function getTodayInSportTimezone(): string {
 /** Formats any Date as `YYYY-MM-DD` in {@link SPORT_TIMEZONE}. */
 function getDateInSportTimezone(date: Date): string {
   return formatInTimeZone(date, SPORT_TIMEZONE, "yyyy-MM-dd");
+}
+
+/** True from the session's local start time (inclusive) until local midnight. */
+export function isSessionDayAfterStart(date: string, startTime: string, now = new Date()): boolean {
+  return (
+    getDateInSportTimezone(now) === date &&
+    now >= fromZonedTime(`${date}T${startTime}`, SPORT_TIMEZONE)
+  );
 }
 
 /**
