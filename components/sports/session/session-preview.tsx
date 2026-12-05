@@ -15,6 +15,7 @@ import { LoadingContent } from "@/components/sports/loading-content";
 import { StatusBadge } from "@/components/sports/badges";
 import type { SignupStatus } from "@/lib/supabase/types";
 import type { Role } from "@/config/config-resolver";
+import { VisitedScheduleProvider, useForgetSchedule } from "./visited-schedule";
 
 const SessionViewSection = dynamic(() => import("./session-view-section"));
 
@@ -55,14 +56,16 @@ export function SessionPreviewProvider({ children }: { children: ReactNode }) {
   };
   const pendingDetail = pending && preview ? details.get(preview.id) : undefined;
   return (
-    <DetailsContext.Provider value={details}>
-      <SelectContext.Provider value={open}>
-        <PreviewContext.Provider value={preview}>
-          {pendingDetail && <PreviewContent preview={preview} detail={pendingDetail} />}
-          <div hidden={!!pendingDetail}>{children}</div>
-        </PreviewContext.Provider>
-      </SelectContext.Provider>
-    </DetailsContext.Provider>
+    <VisitedScheduleProvider>
+      <DetailsContext.Provider value={details}>
+        <SelectContext.Provider value={open}>
+          <PreviewContext.Provider value={preview}>
+            {pendingDetail && <PreviewContent preview={preview} detail={pendingDetail} />}
+            <div hidden={!!pendingDetail}>{children}</div>
+          </PreviewContext.Provider>
+        </SelectContext.Provider>
+      </DetailsContext.Provider>
+    </VisitedScheduleProvider>
   );
 }
 
@@ -92,7 +95,11 @@ export function ReconcileSessionAccess({ ids, role }: { ids: string[]; role: Rol
 
 export function useForgetSessionDetail() {
   const details = useContext(DetailsContext);
-  return (id: string) => details?.delete(id);
+  const forgetSchedule = useForgetSchedule();
+  return (id: string) => {
+    details?.delete(id);
+    forgetSchedule();
+  };
 }
 
 export function useSelectSessionPreview() {

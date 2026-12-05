@@ -4,6 +4,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import ParticipantLink from "@/components/sports/participant-link";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
+import {
+  ResolvedSchedule,
+  ScheduleWhileLoading,
+  VisitedScheduleProvider,
+  useForgetSchedule,
+} from "@/components/sports/session/visited-schedule";
 import { Role } from "@/config/config-resolver";
 import {
   SessionPreviewLoading,
@@ -18,6 +24,8 @@ const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useParams: () => ({ id: "selected" }),
+  usePathname: () => "/volleyball",
+  useSearchParams: () => new URLSearchParams("tab=practice"),
 }));
 vi.mock("@/components/sports/session/session-view-section", () => ({
   default: ({ playerCap }: { playerCap: number }) => <p>Roster capacity: {playerCap}</p>,
@@ -31,6 +39,38 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   router.refresh.mockClear();
+});
+
+it("keeps the requested schedule tab visible through a route miss, but not after invalidation", () => {
+  function Forget() {
+    const forget = useForgetSchedule();
+    return <button onClick={forget}>Forget</button>;
+  }
+  const wrap = (content: React.ReactNode) => (
+    <VisitedScheduleProvider>
+      {content}
+      <Forget />
+    </VisitedScheduleProvider>
+  );
+  const fallback = <ScheduleWhileLoading fallback={<p>Cold schedule</p>} />;
+  const { rerender } = render(
+    wrap(
+      <ResolvedSchedule
+        sport="volleyball"
+        defaultValue="all"
+        options={[
+          { value: "all", label: "All", content: <p>All sessions</p> },
+          { value: "practice", label: "Practice", content: <p>Practice sessions</p> },
+        ]}
+      />,
+    ),
+  );
+  rerender(wrap(fallback));
+  expect(screen.getByText("Practice sessions")).toBeTruthy();
+  expect(screen.queryByText("Cold schedule")).toBeNull();
+  fireEvent.click(screen.getByText("Forget"));
+  rerender(wrap(<ScheduleWhileLoading fallback={<p>Cold schedule</p>} />));
+  expect(screen.getByText("Cold schedule")).toBeTruthy();
 });
 
 it.each(["focus", "mouseEnter", "touchStart"] as const)(

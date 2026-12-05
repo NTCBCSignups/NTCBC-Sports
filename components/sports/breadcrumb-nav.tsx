@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { ScheduleReturnLink } from "./session/visited-schedule";
 
 /**
  * Hierarchical breadcrumb navigation.
@@ -22,6 +23,7 @@ import type { ReactNode } from "react";
 interface BreadcrumbItem {
   label: string;
   href: string;
+  schedule?: boolean;
 }
 
 interface BreadcrumbNavProps {
@@ -42,24 +44,27 @@ export default function BreadcrumbNav({ items, current, actions }: BreadcrumbNav
       >
         <ol className="flex items-center gap-1 min-w-0 flex-wrap">
           {/* On mobile: show only the last ancestor + current (NNGroup guideline #11) */}
-          {items.map((item, index) => (
-            <li
-              key={item.href}
-              className={
-                index < items.length - 1
-                  ? "hidden sm:flex items-center gap-1"
-                  : "flex items-center gap-1"
-              }
-            >
-              <Link
-                href={item.href}
-                className="text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+          {items.map((item, index) => {
+            const AncestorLink = item.schedule ? ScheduleReturnLink : Link;
+            return (
+              <li
+                key={item.href}
+                className={
+                  index < items.length - 1
+                    ? "hidden sm:flex items-center gap-1"
+                    : "flex items-center gap-1"
+                }
               >
-                {item.label}
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-            </li>
-          ))}
+                <AncestorLink
+                  href={item.href}
+                  className="text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+                >
+                  {item.label}
+                </AncestorLink>
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+              </li>
+            );
+          })}
           {/* Current page — not a link, visually differentiated (NNGroup guideline #5) */}
           <li className="font-medium text-foreground truncate">{current}</li>
         </ol>

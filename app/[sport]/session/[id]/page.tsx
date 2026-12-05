@@ -44,7 +44,45 @@ import {
   getUserAccessRequestStatus,
 } from "@/lib/get-data";
 import type { User } from "@supabase/supabase-js";
-import { SESSION_STATUS, type StoredViewInstance } from "@/lib/supabase/types";
+import { SESSION_STATUS, type SportSession, type StoredViewInstance } from "@/lib/supabase/types";
+
+export const unstable_dynamicStaleTime = 300;
+
+async function SessionManagement({
+  sport,
+  session,
+  tabs,
+  defaultTab,
+  isAdmin,
+}: {
+  sport: string;
+  session: SportSession;
+  tabs: { value: string; label: string }[];
+  defaultTab?: string;
+  isAdmin: boolean;
+}) {
+  const sportUsers = isAdmin ? await getSportUsers(sport) : undefined;
+  return (
+    <div className="flex items-center gap-2">
+      <SessionDialog
+        sport={sport}
+        sessionTabs={tabs}
+        defaultTab={defaultTab}
+        session={session}
+        sportUsers={sportUsers}
+      />
+      <CancelSessionButton sport={sport} sessionId={session.id} variant="full" />
+      {sportUsers && (
+        <FacilitatorPicker
+          sport={sport}
+          sessionId={session.id}
+          currentFacilitatorId={session.facilitator_id}
+          sportUsers={sportUsers}
+        />
+      )}
+    </div>
+  );
+}
 
 async function SessionSignupsContent({
   sessionId,
@@ -144,20 +182,16 @@ export default async function SessionDetailPage({
   params: Promise<{ sport: string; id: string }>;
 }) {
   const { sport, id } = await params;
-  const config = await getResolvedSportConfig(sport);
-  if (!config) notFound();
-  const sessionTabs = config.tabs.map((tab) => ({ value: tab.value, label: tab.label }));
-
-  const supabase = await createClient();
-
-  const user = await getUser();
-
-  const [session, roleResult] = await Promise.all([
+  const [supabase, user] = await Promise.all([createClient(), getUser()]);
+  const [config, session, roleResult] = await Promise.all([
+    getResolvedSportConfig(sport),
     getSession(id),
     user
       ? getUserSportRole(supabase, user.id, sport)
       : Promise.resolve({ role: Role.anon, isAdmin: false, isTeamMember: false }),
   ]);
+  if (!config) notFound();
+  const sessionTabs = config.tabs.map((tab) => ({ value: tab.value, label: tab.label }));
 
   // Redirect to sport page if session doesn't exist or user lacks view access
   const tab = getResolvedTab(config, session?.session_type ?? "");
@@ -168,7 +202,6 @@ export default async function SessionDetailPage({
   }
 
   const isAdmin = userRole >= tab.permissions[AccessLevel.admin];
-  const sportUsers = isAdmin ? await getSportUsers(sport) : undefined;
   const isFacilitator = !!user && session.facilitator_id === user.id;
   const isSessionAdmin = isAdmin || isFacilitator;
 
@@ -181,7 +214,7 @@ export default async function SessionDetailPage({
       <BreadcrumbNav
         items={[
           { label: "NTCBC", href: "/" },
-          { label: `${config.emoji} ${config.name}`, href: `/${sport}` },
+          { label: `${config.emoji} ${config.name}`, href: `/${sport}`, schedule: true },
         ]}
         current={session.title || `${sessionTypeLabel}: ${formatDate(session.date)}`}
         actions={isAdmin ? <AdminButton sport={sport} /> : null}
@@ -212,24 +245,15 @@ export default async function SessionDetailPage({
               {session.title || formatDate(session.date, "long", true)}
             </h1>
             {isSessionAdmin && session.status !== SESSION_STATUS.cancelled && (
-              <div className="flex items-center gap-2">
-                <SessionDialog
+              <Suspense fallback={null}>
+                <SessionManagement
                   sport={sport}
-                  sessionTabs={sessionTabs}
-                  defaultTab={config.defaultTab}
                   session={session}
-                  sportUsers={isAdmin ? sportUsers : undefined}
+                  tabs={sessionTabs}
+                  defaultTab={config.defaultTab}
+                  isAdmin={isAdmin}
                 />
-                <CancelSessionButton sport={sport} sessionId={session.id} variant="full" />
-                {isAdmin && sportUsers && (
-                  <FacilitatorPicker
-                    sport={sport}
-                    sessionId={session.id}
-                    currentFacilitatorId={session.facilitator_id}
-                    sportUsers={sportUsers}
-                  />
-                )}
-              </div>
+              </Suspense>
             )}
           </div>
         </div>

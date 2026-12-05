@@ -14,8 +14,13 @@ viewer. Reopening a session shows its roster, counts and signup status while the
 route loads, without waiting for prefetch. Cached views are read-only until the
 current server response arrives. Leaving the sport, switching accounts or reloading
 discards the snapshots; confirmed signup changes and known access changes invalidate
-affected entries. Old schedule, session, and stats
-views recheck on entry or focus; signup placement and capacity remain server-authoritative.
+affected entries. The router also retains complete participant schedule, session,
+and stats pages for five minutes in the tab. This applies to breadcrumb clicks
+as well as history traversal, not to server-side authorization or database caching.
+If a router refresh evicts a visited schedule, its last rendered filters and cards
+remain available in the sport layout while the replacement streams. Pages older
+than 30 seconds recheck on entry or focus; signup placement and capacity remain
+server-authoritative.
 
 ## Database Migrations
 

@@ -9,6 +9,8 @@ import AuthButton from "@/components/sports/auth-button";
 import { getUser } from "@/lib/supabase/user";
 import { CHANGELOG } from "@/config/changelog";
 
+export const unstable_dynamicStaleTime = 30;
+
 async function CurrentCatalog() {
   let sports: Awaited<ReturnType<typeof getResolvedSportsConfigBySport>>;
   try {

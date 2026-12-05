@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getUser, getUserSportRole, getCachedUserSportRole } from "@/lib/supabase/user";
 import SessionCard from "@/components/sports/session/session-card";
 import { ReconcileSessionAccess } from "@/components/sports/session/session-preview";
-import SessionFilter from "@/components/sports/session/session-filter";
+import {
+  ResolvedSchedule,
+  ScheduleWhileLoading,
+} from "@/components/sports/session/visited-schedule";
 import TeamAccessBanner from "@/components/sports/signup/team-access-banner";
 import SignInToSignupBanner from "@/components/sports/signup/sign-in-to-signup-banner";
 import SportPageShell from "@/components/sports/sport-page-shell";
@@ -31,6 +34,8 @@ import {
   getUserSignupStatuses,
 } from "@/lib/get-data";
 import type { SignupStatus, AccessRequestStatus } from "@/lib/supabase/types";
+
+export const unstable_dynamicStaleTime = 300;
 
 // ── Access banner text (data-driven) ─────────────────────────────
 function buildAccessLevelText(
@@ -314,7 +319,7 @@ async function SportSessionsContent({
           .filter((s) => userRole >= getResolvedTab(config, s.session_type).permissions.view)
           .map((s) => s.id)}
       />
-      <SessionFilter
+      <ResolvedSchedule
         defaultValue={defaultValue}
         options={filterOptions}
         scrollTo={scrollTo}
@@ -428,7 +433,7 @@ export default async function SportAuthPage({
         </Accordion>
       )}
 
-      <Suspense fallback={<LoadingContent />}>
+      <Suspense fallback={<ScheduleWhileLoading fallback={<LoadingContent />} />}>
         <SportSessionsContent
           config={config}
           sport={sport}

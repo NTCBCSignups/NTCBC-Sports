@@ -8,6 +8,8 @@ import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
 import StatsView from "@/components/sports/statistics/stats-view";
 
+export const unstable_dynamicStaleTime = 300;
+
 export default async function UserStatsPage({ params }: { params: Promise<{ sport: string }> }) {
   const { sport } = await params;
   const config = await getResolvedSportConfig(sport);
@@ -29,7 +31,7 @@ export default async function UserStatsPage({ params }: { params: Promise<{ spor
       <BreadcrumbNav
         items={[
           { label: "NTCBC", href: "/" },
-          { label: `${config.emoji} ${config.name}`, href: `/${sport}` },
+          { label: `${config.emoji} ${config.name}`, href: `/${sport}`, schedule: true },
         ]}
         current="Statistics"
       />
