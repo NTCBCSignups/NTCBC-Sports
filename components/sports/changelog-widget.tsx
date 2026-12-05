@@ -7,14 +7,9 @@ import { Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverArrow, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ChangelogEntry } from "@/config/changelog";
+import { createClient } from "@/lib/supabase/client";
 
 const STORAGE_KEY = "changelogSeen";
-
-function getSeenId(): number {
-  if (typeof window === "undefined") return 0;
-  const raw = localStorage.getItem(STORAGE_KEY);
-  return raw ? Number(raw) : 0;
-}
 
 function formatRelativeDate(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -26,18 +21,48 @@ function formatRelativeDate(iso: string): string {
   return months === 1 ? "1mo ago" : `${months}mo ago`;
 }
 
-export function ChangelogWidget({ entries }: { entries: ChangelogEntry[] }) {
+export function ChangelogWidget({
+  entries,
+  userId,
+}: {
+  entries: ChangelogEntry[];
+  userId: string;
+}) {
   const pathname = usePathname();
+  const storageKey = `${STORAGE_KEY}:${userId}`;
   const [open, setOpen] = useState(false);
   const [seenId, setSeenId] = useState(0);
   const [mounted, setMounted] = useState(false);
   const [autoOpenedFor, setAutoOpenedFor] = useState<string | null>(null);
 
-  // Hydrate from localStorage after mount
   useEffect(() => {
-    setSeenId(getSeenId());
-    setMounted(true);
-  }, []);
+    let active = true;
+    async function initialize() {
+      const stored = localStorage.getItem(storageKey);
+      let seen = Number(stored);
+      if (stored === null) {
+        const { data, error } = await createClient().auth.getSession();
+        if (!active) return;
+        if (error) console.warn("Could not initialize changelog history", error);
+        const user = data.session?.user;
+        if (user?.id !== userId || !user.created_at) {
+          // Keep manual access, but don't announce old releases without a signup date.
+          seen = entries[0]?.id ?? 0;
+        } else {
+          const signupDay = user.created_at.slice(0, 10);
+          const baseline = entries.find((entry) => entry.date <= signupDay)?.id ?? 0;
+          seen = Math.max(baseline, Number(localStorage.getItem(STORAGE_KEY)));
+          localStorage.setItem(storageKey, String(seen));
+        }
+      }
+      setSeenId(seen);
+      setMounted(true);
+    }
+    void initialize();
+    return () => {
+      active = false;
+    };
+  }, [entries, storageKey, userId]);
 
   // Auto-open when there are unread entries relevant to the current page (once per navigation)
   useEffect(() => {
@@ -61,17 +86,17 @@ export function ChangelogWidget({ entries }: { entries: ChangelogEntry[] }) {
   useEffect(() => {
     if (!open || seenId >= latestId) return;
     const timer = setTimeout(() => {
-      localStorage.setItem(STORAGE_KEY, String(latestId));
+      localStorage.setItem(storageKey, String(latestId));
       setSeenId(latestId);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [open, seenId, latestId]);
+  }, [open, seenId, latestId, storageKey]);
 
   const markAllRead = useCallback(() => {
-    localStorage.setItem(STORAGE_KEY, String(latestId));
+    localStorage.setItem(storageKey, String(latestId));
     setSeenId(latestId);
     setOpen(false);
-  }, [latestId]);
+  }, [latestId, storageKey]);
 
   if (!mounted) return null;
 

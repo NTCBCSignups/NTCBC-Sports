@@ -34,7 +34,9 @@ export default async function SportLayout({
           NTCBC Signups
         </Link>
         <div className="flex items-center gap-2">
-          {user && <ChangelogWidget entries={CHANGELOG.slice(0, 10)} />}
+          {user && (
+            <ChangelogWidget key={user.id} userId={user.id} entries={CHANGELOG.slice(0, 10)} />
+          )}
           <ThemeToggle />
           <AuthButton user={user} sport={sport} />
         </div>

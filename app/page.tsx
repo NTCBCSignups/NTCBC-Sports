@@ -34,7 +34,9 @@ export default async function Home() {
           NTCBC Signups
         </h1>
         <div className="flex items-center gap-2 self-end sm:self-auto">
-          {user && <ChangelogWidget entries={CHANGELOG.slice(0, 10)} />}
+          {user && (
+            <ChangelogWidget key={user.id} userId={user.id} entries={CHANGELOG.slice(0, 10)} />
+          )}
           <ThemeToggle />
           <AuthButton user={user} />
         </div>
