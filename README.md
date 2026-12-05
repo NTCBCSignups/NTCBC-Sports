@@ -23,7 +23,8 @@ page fetches public metadata afresh without restoring or persisting it after
 logout. Theme preferences and immutable build assets are unaffected.
 
 Sport and session cards warm their Next.js route on pointer, keyboard, or touch
-intent. The same client-rendered session screen (breadcrumbs, title, location,
+intent. Session cards also start loading the session-view JavaScript at that point,
+in parallel with the route rather than after its response. The same client-rendered session screen (breadcrumbs, title, location,
 date and time) is used for every session. On first open it immediately renders
 from the authorized card summary, without waiting for that session's route;
 the server supplies fresh fields, actions and views in the background. After a visit,

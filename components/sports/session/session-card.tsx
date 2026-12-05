@@ -79,6 +79,11 @@ export default function SessionCard({
       {canView && (
         <ParticipantLink
           href={href}
+          onIntent={() => {
+            void import("./session-view-section").catch((error) =>
+              console.warn("Could not warm session views", error),
+            );
+          }}
           onNavigate={(event) => {
             selectPreview?.(sessionSummary(session, tab, sportLabel ?? session.sport), {
               href,

@@ -113,9 +113,10 @@ async function SessionSignupsContent({
   const canSignup = userRole >= signupRole;
   const needsTeamAccess = !!user && userRole < signupRole;
 
-  const [rawSignups, teamMemberIds, userSignupStatus, accessRequestStatus] = await Promise.all([
-    getSessionSignups(sessionId),
-    getTeamMembers(sport),
+  // Without configured views the only possible view is signed-in attendance.
+  const needsViews = !!user || viewData.length > 0;
+  const [views, userSignupStatus, accessRequestStatus] = await Promise.all([
+    needsViews ? Promise.all([getSessionSignups(sessionId), getTeamMembers(sport)]) : null,
     userId ? getUserSignupStatus(userId, sessionId) : Promise.resolve(null),
     needsTeamAccess ? getUserAccessRequestStatus(userId!, sport) : Promise.resolve(null),
   ]);
@@ -155,21 +156,23 @@ async function SessionSignupsContent({
         )}
       </div>
 
-      <ResolvedSessionViews
-        detail={{
-          sport,
-          sessionId,
-          signups: rawSignups,
-          teamMemberIds,
-          playerCap,
-          currentUserId: userId,
-          viewData,
-          preferDevotional,
-          isSessionAdmin,
-          userRole,
-          signupStatus: userSignupStatus,
-        }}
-      />
+      {views && (
+        <ResolvedSessionViews
+          detail={{
+            sport,
+            sessionId,
+            signups: views[0],
+            teamMemberIds: views[1],
+            playerCap,
+            currentUserId: userId,
+            viewData,
+            preferDevotional,
+            isSessionAdmin,
+            userRole,
+            signupStatus: userSignupStatus,
+          }}
+        />
+      )}
     </div>
   );
 }

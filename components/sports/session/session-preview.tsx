@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { LoadingContent } from "@/components/sports/loading-content";
+import { Loader2 } from "lucide-react";
 import { StatusBadge } from "@/components/sports/badges";
 import type { SignupStatus } from "@/lib/supabase/types";
 import type { Role } from "@/config/config-resolver";
@@ -20,6 +20,14 @@ import SessionScreen from "./session-screen";
 import type { SessionSummary } from "@/lib/session-summary";
 
 const SessionViewSection = dynamic(() => import("./session-view-section"));
+
+function SessionSpinner() {
+  return (
+    <div role="status" aria-label="Loading" className="py-4 text-muted-foreground">
+      <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
+    </div>
+  );
+}
 
 type Detail = ComponentProps<typeof SessionViewSection> & { signupStatus: SignupStatus | null };
 const DetailsContext = createContext<Map<string, Detail> | null>(null);
@@ -52,13 +60,7 @@ export function SessionPreviewProvider({ children }: { children: ReactNode }) {
         <SelectContext.Provider value={open}>
           {pending && preview && (
             <SessionScreen summary={preview}>
-              {pendingDetail ? (
-                <CachedViews detail={pendingDetail} />
-              ) : (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Loading session views...
-                </p>
-              )}
+              {pendingDetail ? <CachedViews detail={pendingDetail} /> : <SessionSpinner />}
             </SessionScreen>
           )}
           <div hidden={pending && !!preview}>{children}</div>
@@ -107,7 +109,7 @@ export function useSelectSessionPreview() {
 
 export function SessionViewsLoading({ id, role }: { id: string; role: Role }) {
   const detail = useContext(DetailsContext)?.get(id);
-  return detail?.userRole === role ? <CachedViews detail={detail} /> : <LoadingContent />;
+  return detail?.userRole === role ? <CachedViews detail={detail} /> : <SessionSpinner />;
 }
 
 function CachedViews({ detail }: { detail: Detail }) {

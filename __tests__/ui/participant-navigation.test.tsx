@@ -200,6 +200,7 @@ it("displays the selected card's summary while its route is suspended", async ()
   );
   fireEvent.click(screen.getByText("selected"));
   expect(screen.getByRole("heading").textContent).toBe("selected practice");
+  expect(screen.getByRole("status", { name: "Loading" }).textContent).toBe("");
   expect(screen.queryByRole("heading", { name: "other practice" })).toBeNull();
   await act(async () => finish());
 });
