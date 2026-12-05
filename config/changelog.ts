@@ -15,6 +15,13 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 30,
+    date: "2026-12-05",
+    title: "Smoother session browsing",
+    description:
+      "Open a session from the schedule to see its time and location right away. When you go back and reopen it, the attendance list stays visible while it updates.",
+  },
+  {
     id: 29,
     date: "2026-09-17",
     title: "Sakura Night",
