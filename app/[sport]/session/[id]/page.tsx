@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUser, getUserSportRole } from "@/lib/supabase/user";
-import { Badge } from "@/components/ui/badge";
-import { Ban, CalendarDays, Clock, MapPin, ShieldCheck, UserStar } from "lucide-react";
-import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
+import { Ban, Clock, ShieldCheck, UserStar } from "lucide-react";
+import SessionScreen from "@/components/sports/session/session-screen";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
 import SignupButton from "@/components/sports/signup/signup-button";
 import TeamAccessBanner from "@/components/sports/signup/team-access-banner";
@@ -31,10 +30,8 @@ import {
   type SignupConfirmationDialog,
 } from "@/config/config-resolver";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
-import { formatDate, formatTime } from "@/lib/format";
 import { isSessionDayAfterStart } from "@/lib/timezone";
-import { cn } from "@/lib/utils";
-import { sessionTypePillClass } from "@/lib/session-type-pill";
+import { sessionSummary } from "@/lib/session-summary";
 import {
   getSession,
   getSessionSignups,
@@ -206,143 +203,90 @@ export default async function SessionDetailPage({
   const isSessionAdmin = isAdmin || isFacilitator;
 
   const isOpen = session.status !== SESSION_STATUS.cancelled && isSignupOpen(session);
-  const sessionTypeLabel = tab.label;
 
   return (
-    <div className="max-w-4xl mx-auto mb-12 space-y-6">
-      <ParticipantFreshness fetchedAt={Date.now()} />
-      <BreadcrumbNav
-        items={[
-          { label: "NTCBC", href: "/" },
-          { label: `${config.emoji} ${config.name}`, href: `/${sport}`, schedule: true },
-        ]}
-        current={session.title || `${sessionTypeLabel}: ${formatDate(session.date)}`}
-        actions={isAdmin ? <AdminButton sport={sport} /> : null}
-      />
-
-      <div className="space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="outline"
-              className={cn(
-                "rounded-full border font-normal shadow-none",
-                sessionTypePillClass(config, session.session_type),
-              )}
-            >
-              {sessionTypeLabel}
-            </Badge>
-          </div>
-          <div className="space-y-3">
-            <h1
-              className={cn(
-                "text-4xl font-bold",
-                session.status === SESSION_STATUS.cancelled
-                  ? "text-muted-foreground line-through"
-                  : "text-foreground",
-              )}
-            >
-              {session.title || formatDate(session.date, "long", true)}
-            </h1>
-            {isSessionAdmin && session.status !== SESSION_STATUS.cancelled && (
-              <Suspense fallback={null}>
-                <SessionManagement
-                  sport={sport}
-                  session={session}
-                  tabs={sessionTabs}
-                  defaultTab={config.defaultTab}
-                  isAdmin={isAdmin}
-                />
-              </Suspense>
-            )}
-          </div>
-        </div>
-
-        {isFacilitator && !isAdmin && (
+    <SessionScreen
+      summary={sessionSummary(session, tab, `${config.emoji} ${config.name}`)}
+      navActions={isAdmin ? <AdminButton sport={sport} /> : null}
+      management={
+        isSessionAdmin &&
+        session.status !== SESSION_STATUS.cancelled && (
+          <Suspense fallback={null}>
+            <SessionManagement
+              sport={sport}
+              session={session}
+              tabs={sessionTabs}
+              defaultTab={config.defaultTab}
+              isAdmin={isAdmin}
+            />
+          </Suspense>
+        )
+      }
+      facilitator={
+        isFacilitator &&
+        !isAdmin && (
           <StatusBanner
             variant="info"
             icon={<ShieldCheck className="h-5 w-5 shrink-0 mt-0.5" />}
             title="You are a facilitator for this session"
             message="You can edit session details, cancel, and manage views."
           />
-        )}
-
-        <div className="flex flex-col sm:flex-row sm:gap-12 text-sm">
-          <div className="space-y-2">
-            <div className="flex items-start gap-2">
-              <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
-              <div className="flex flex-col">
-                <span className="font-medium text-foreground">Location</span>
-                {session.location_maps_link ? (
-                  <a
-                    href={session.location_maps_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                  >
-                    {session.location_name}
-                    <br />
-                    {session.location_address}
-                  </a>
-                ) : (
-                  <>
-                    <span className="text-muted-foreground">{session.location_name}</span>
-                    <span className="text-muted-foreground">{session.location_address}</span>
-                  </>
-                )}
-              </div>
+        )
+      }
+      locationDetails={
+        session.location_maps_link ? (
+          <a
+            href={session.location_maps_link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            {session.location_name}
+            <br />
+            {session.location_address}
+          </a>
+        ) : (
+          <>
+            {session.location_name}
+            <br />
+            {session.location_address}
+          </>
+        )
+      }
+      extraFields={
+        <div className="space-y-2 mt-2 sm:mt-0">
+          <div className="flex items-start gap-2">
+            <UserStar className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
+            <div className="flex flex-col">
+              <span className="font-medium text-foreground">Leaders</span>
+              <span className="text-muted-foreground">{config.organizers}</span>
             </div>
-            <div className="flex items-start gap-2">
-              <CalendarDays className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
-              <div className="flex flex-col">
-                <span className="font-medium text-foreground">Date</span>
-                <span className="text-muted-foreground">
-                  {formatDate(session.date, "long", true)}
-                </span>
-              </div>
-            </div>
+          </div>
+          {session.signup_open && session.signup_close && (
             <div className="flex items-start gap-2">
               <Clock className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
               <div className="flex flex-col">
-                <span className="font-medium text-foreground">Time</span>
+                <span className="font-medium text-foreground">Sign-ups open from</span>
                 <span className="text-muted-foreground">
-                  {formatTime(session.time_start)} – {formatTime(session.time_end)}
+                  <LocalTimestamp date={session.signup_open} weekday="long" />
+                </span>
+                <span className="text-muted-foreground">
+                  <LocalTimestamp date={session.signup_close} weekday="long" />
                 </span>
               </div>
             </div>
-          </div>
-          <div className="space-y-2 mt-2 sm:mt-0">
-            <div className="flex items-start gap-2">
-              <UserStar className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
-              <div className="flex flex-col">
-                <span className="font-medium text-foreground">Leaders</span>
-                <span className="text-muted-foreground">{config.organizers}</span>
-              </div>
-            </div>
-            {session.signup_open && session.signup_close && (
-              <div className="flex items-start gap-2">
-                <Clock className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
-                <div className="flex flex-col">
-                  <span className="font-medium text-foreground">Sign-ups open from</span>
-                  <span className="text-muted-foreground">
-                    <LocalTimestamp date={session.signup_open} weekday="long" />
-                  </span>
-                  <span className="text-muted-foreground">
-                    <LocalTimestamp date={session.signup_close} weekday="long" />
-                  </span>
-                </div>
-              </div>
-            )}
-            {session.signup_open && session.signup_close && (
-              <CountdownTimer
-                openTime={session.signup_open}
-                closeTime={session.signup_close}
-                isFormOpen={isOpen}
-              />
-            )}
-          </div>
+          )}
+          {session.signup_open && session.signup_close && (
+            <CountdownTimer
+              openTime={session.signup_open}
+              closeTime={session.signup_close}
+              isFormOpen={isOpen}
+            />
+          )}
         </div>
-      </div>
+      }
+    >
+      <ParticipantFreshness fetchedAt={Date.now()} />
 
       {session.notes && (
         <div className="text-sm text-muted-foreground whitespace-pre-line break-words overflow-hidden">
@@ -389,6 +333,6 @@ export default async function SessionDetailPage({
           signupConfirmationDialog={tab.signupConfirmationDialog}
         />
       </Suspense>
-    </div>
+    </SessionScreen>
   );
 }

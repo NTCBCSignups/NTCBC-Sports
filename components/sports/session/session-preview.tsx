@@ -16,15 +16,12 @@ import { StatusBadge } from "@/components/sports/badges";
 import type { SignupStatus } from "@/lib/supabase/types";
 import type { Role } from "@/config/config-resolver";
 import { VisitedScheduleProvider, useForgetSchedule } from "./visited-schedule";
+import SessionScreen from "./session-screen";
+import type { SessionSummary } from "@/lib/session-summary";
 
 const SessionViewSection = dynamic(() => import("./session-view-section"));
 
-interface Preview {
-  id: string;
-  title: string;
-  when: string;
-  location: string;
-}
+type Preview = SessionSummary;
 
 const PreviewContext = createContext<Preview | null>(null);
 type Detail = ComponentProps<typeof SessionViewSection> & { signupStatus: SignupStatus | null };
@@ -46,10 +43,8 @@ export function SessionPreviewProvider({ children }: { children: ReactNode }) {
     select(next);
     if (!navigation) return;
     const detail = details.get(next.id);
-    if (!detail) return;
-    if (detail.userRole !== navigation.role) {
+    if (detail && detail.userRole !== navigation.role) {
       details.delete(next.id);
-      return;
     }
     navigation.preventDefault();
     startNavigation(() => router.push(navigation.href));
@@ -60,8 +55,8 @@ export function SessionPreviewProvider({ children }: { children: ReactNode }) {
       <DetailsContext.Provider value={details}>
         <SelectContext.Provider value={open}>
           <PreviewContext.Provider value={preview}>
-            {pendingDetail && <PreviewContent preview={preview} detail={pendingDetail} />}
-            <div hidden={!!pendingDetail}>{children}</div>
+            {pending && preview && <PreviewContent preview={preview} detail={pendingDetail} />}
+            <div hidden={pending && !!preview}>{children}</div>
           </PreviewContext.Provider>
         </SelectContext.Provider>
       </DetailsContext.Provider>
@@ -140,17 +135,16 @@ function CachedViews({ detail }: { detail: Detail }) {
 }
 
 function PreviewContent({ preview, detail }: { preview: Preview | null; detail?: Detail }) {
-  return (
-    <div className="max-w-4xl mx-auto mb-12 space-y-6">
-      {preview && (
-        <header className="space-y-2">
-          <h1 className="text-3xl font-bold">{preview.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {preview.when} · {preview.location}
-          </p>
-        </header>
-      )}
-      {detail ? <CachedViews detail={detail} /> : <LoadingContent />}
-    </div>
+  const content = detail ? (
+    <CachedViews detail={detail} />
+  ) : (
+    <p role="status" className="text-sm text-muted-foreground">
+      Loading session views...
+    </p>
+  );
+  return preview ? (
+    <SessionScreen summary={preview}>{content}</SessionScreen>
+  ) : (
+    <div className="max-w-4xl mx-auto">{content}</div>
   );
 }

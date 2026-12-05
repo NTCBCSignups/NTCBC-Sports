@@ -206,6 +206,7 @@ async function SportSessionsContent({
                     tab={t}
                     highlighted={session.id === highlight}
                     returnTab={t.value}
+                    sportLabel={`${config.emoji} ${config.name}`}
                     userRole={userRole}
                     userSignupStatus={userSignupStatusBySession.get(session.id) ?? null}
                   />
@@ -287,6 +288,7 @@ async function SportSessionsContent({
                     }
                     highlighted={session.id === highlight}
                     returnTab={ALL_VALUE}
+                    sportLabel={`${config.emoji} ${config.name}`}
                     userRole={userRole}
                     userSignupStatus={userSignupStatusBySession.get(session.id) ?? null}
                   />

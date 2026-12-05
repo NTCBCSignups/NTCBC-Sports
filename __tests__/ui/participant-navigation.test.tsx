@@ -106,7 +106,18 @@ it("only displays a card preview for the matching destination", () => {
     return (
       <button
         onClick={() =>
-          select?.({ id, title: "Morning practice", when: "Saturday", location: "Gym" })
+          select?.({
+            id,
+            sport: "volleyball",
+            sportLabel: "Volleyball",
+            title: "Morning practice",
+            date: "Saturday",
+            time: "10 AM",
+            location: "Gym",
+            tabLabel: "Practice",
+            tabClass: "",
+            cancelled: false,
+          })
         }
       >
         {id}

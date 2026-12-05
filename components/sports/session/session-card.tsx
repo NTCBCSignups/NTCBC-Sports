@@ -12,6 +12,7 @@ import { isSignupOpen } from "@/lib/signup-capacity";
 import { cn } from "@/lib/utils";
 import { sessionPillClassFromColor } from "@/lib/session-type-pill";
 import { getSessionPath } from "@/lib/session-route";
+import { sessionSummary } from "@/lib/session-summary";
 import { Role, type SessionTab } from "@/config/config-resolver";
 import { canView as checkCanView, canSignup as checkCanSignup } from "@/lib/tab-access";
 import { SESSION_STATUS } from "@/lib/supabase/types";
@@ -24,6 +25,7 @@ interface SessionCardProps {
   userSignupStatus?: SignupStatus | null;
   returnTab?: string;
   userRole?: Role;
+  sportLabel?: string;
 }
 
 function getSignupStatus(session: SportSession): {
@@ -49,6 +51,7 @@ export default function SessionCard({
   userSignupStatus,
   returnTab,
   userRole,
+  sportLabel,
 }: SessionCardProps) {
   const isOpen = isSignupOpen(session);
   const selectPreview = useSelectSessionPreview();
@@ -77,15 +80,11 @@ export default function SessionCard({
         <ParticipantLink
           href={href}
           onNavigate={(event) => {
-            selectPreview?.(
-              {
-                id: session.id,
-                title: displayTitle,
-                when: `${formatDate(session.date, "short", true)}, ${formatTime(session.time_start)} – ${formatTime(session.time_end)}`,
-                location: session.location_name,
-              },
-              { href, role: userRole, preventDefault: () => event.preventDefault() },
-            );
+            selectPreview?.(sessionSummary(session, tab, sportLabel ?? session.sport), {
+              href,
+              role: userRole,
+              preventDefault: () => event.preventDefault(),
+            });
             if (!returnTab) return;
             sessionStorage.setItem(
               `last-session:${session.sport}`,
