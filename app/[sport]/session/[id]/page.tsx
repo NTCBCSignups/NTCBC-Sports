@@ -17,7 +17,10 @@ import StatusBanner from "@/components/sports/status-banner";
 import { LinkifyText } from "@/components/ui/linkify-text";
 import AdminButton from "@/components/sports/admin/admin-button";
 import { isSignupOpen } from "@/lib/signup-capacity";
-import SessionViewSection from "@/components/sports/session/session-view-section";
+import {
+  ResolvedSessionViews,
+  SessionViewsLoading,
+} from "@/components/sports/session/session-preview";
 import CountdownTimer from "@/components/sports/session/countdown-timer";
 import LocalTimestamp from "@/components/sports/local-timestamp";
 
@@ -32,7 +35,6 @@ import { formatDate, formatTime } from "@/lib/format";
 import { isSessionDayAfterStart } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import { sessionTypePillClass } from "@/lib/session-type-pill";
-import { LoadingContent } from "@/components/sports/loading-content";
 import {
   getSession,
   getSessionSignups,
@@ -117,17 +119,20 @@ async function SessionSignupsContent({
         )}
       </div>
 
-      <SessionViewSection
-        sport={sport}
-        sessionId={sessionId}
-        signups={rawSignups}
-        teamMemberIds={teamMemberIds}
-        playerCap={playerCap}
-        currentUserId={userId}
-        viewData={viewData}
-        preferDevotional={preferDevotional}
-        isSessionAdmin={isSessionAdmin}
-        userRole={userRole}
+      <ResolvedSessionViews
+        detail={{
+          sport,
+          sessionId,
+          signups: rawSignups,
+          teamMemberIds,
+          playerCap,
+          currentUserId: userId,
+          viewData,
+          preferDevotional,
+          isSessionAdmin,
+          userRole,
+          signupStatus: userSignupStatus,
+        }}
       />
     </div>
   );
@@ -344,7 +349,7 @@ export default async function SessionDetailPage({
         </StatusBanner>
       )}
 
-      <Suspense fallback={<LoadingContent />}>
+      <Suspense fallback={<SessionViewsLoading id={id} role={userRole} />}>
         <SessionSignupsContent
           sessionId={session.id}
           sport={sport}

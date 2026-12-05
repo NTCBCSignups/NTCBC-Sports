@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { getUser, getUserSportRole, getCachedUserSportRole } from "@/lib/supabase/user";
 import SessionCard from "@/components/sports/session/session-card";
+import { ReconcileSessionAccess } from "@/components/sports/session/session-preview";
 import SessionFilter from "@/components/sports/session/session-filter";
 import TeamAccessBanner from "@/components/sports/signup/team-access-banner";
 import SignInToSignupBanner from "@/components/sports/signup/sign-in-to-signup-banner";
@@ -307,6 +308,12 @@ async function SportSessionsContent({
 
   return (
     <div className="space-y-4">
+      <ReconcileSessionAccess
+        role={userRole}
+        ids={viewableSessions
+          .filter((s) => userRole >= getResolvedTab(config, s.session_type).permissions.view)
+          .map((s) => s.id)}
+      />
       <SessionFilter
         defaultValue={defaultValue}
         options={filterOptions}

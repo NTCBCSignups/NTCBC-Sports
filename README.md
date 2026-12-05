@@ -8,8 +8,13 @@ Only card fields (including recurring times and caps) are persisted, never sessi
 rosters, permissions, or signup status.
 
 Sport and session cards warm their Next.js route on pointer, keyboard, or touch
-intent. Personalized route data stays in the router's memory. A session can show
-its selected card summary while details load. Old schedule, session, and stats
+intent. On first open a session can show its selected card summary. After a visit,
+the sport layout remembers the last 20 resolved session views in memory for that
+viewer. Reopening a session shows its roster, counts and signup status while the
+route loads, without waiting for prefetch. Cached views are read-only until the
+current server response arrives. Leaving the sport, switching accounts or reloading
+discards the snapshots; confirmed signup changes and known access changes invalidate
+affected entries. Old schedule, session, and stats
 views recheck on entry or focus; signup placement and capacity remain server-authoritative.
 
 ## Database Migrations

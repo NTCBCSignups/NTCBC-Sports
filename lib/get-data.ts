@@ -80,13 +80,14 @@ export async function getSession(sessionId: string) {
 /** All signups for a session (with profile info). */
 export async function getSessionSignups(sessionId: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("signups")
     .select("*, profiles(id, email, full_name, avatar_url, role, created_at, updated_at)")
     .eq("session_id", sessionId)
     .order("created_at", { ascending: true });
 
-  return (data ?? []).map((s) => ({
+  if (error) throw new Error("Could not load session signups", { cause: error });
+  return data.map((s) => ({
     ...s,
     profiles: asProfile(s.profiles),
   }));
@@ -112,13 +113,14 @@ export async function getAccessRequests(sport: string) {
 /** Team member user IDs for a sport. */
 export async function getTeamMembers(sport: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("sport_roles")
     .select("user_id")
     .eq("sport", sport)
     .eq("is_team_member", true);
 
-  return new Set((data ?? []).map((m) => m.user_id));
+  if (error) throw new Error("Could not load team membership", { cause: error });
+  return new Set(data.map((m) => m.user_id));
 }
 
 /** Users with a sport_role OR signup for a sport (for facilitator dropdown). */
@@ -297,14 +299,15 @@ export async function getUserSignupStatus(
   sessionId: string,
 ): Promise<SignupStatus | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("signups")
     .select("status")
     .eq("session_id", sessionId)
     .eq("user_id", userId)
     .neq("status", "cancelled")
-    .single();
+    .maybeSingle();
 
+  if (error) throw new Error("Could not load your signup status", { cause: error });
   return (data?.status as SignupStatus) ?? null;
 }
 

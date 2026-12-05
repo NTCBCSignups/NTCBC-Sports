@@ -4,16 +4,23 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import ParticipantLink from "@/components/sports/participant-link";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
+import { Role } from "@/config/config-resolver";
 import {
   SessionPreviewLoading,
   SessionPreviewProvider,
   useSelectSessionPreview,
+  ResolvedSessionViews,
+  ReconcileSessionAccess,
+  SessionViewsLoading,
 } from "@/components/sports/session/session-preview";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useParams: () => ({ id: "selected" }),
+}));
+vi.mock("@/components/sports/session/session-view-section", () => ({
+  default: ({ playerCap }: { playerCap: number }) => <p>Roster capacity: {playerCap}</p>,
 }));
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: ComponentProps<"a"> & { prefetch: boolean | null }) => (
@@ -77,4 +84,33 @@ it("only displays a card preview for the matching destination", () => {
   expect(screen.queryByRole("heading")).toBeNull();
   fireEvent.click(screen.getByText("selected"));
   expect(screen.getByRole("heading").textContent).toBe("Morning practice");
+});
+
+it("retains resolved views between visits, replaces refreshed data and forgets revoked access", async () => {
+  const detail: ComponentProps<typeof ResolvedSessionViews>["detail"] = {
+    sport: "basketball",
+    sessionId: "selected",
+    currentUserId: "viewer",
+    signupStatus: "confirmed",
+    signups: [],
+    teamMemberIds: new Set(),
+    playerCap: 12,
+    viewData: [],
+    preferDevotional: false,
+    isSessionAdmin: false,
+    userRole: Role.user,
+  };
+  const renderView = (child: React.ReactNode) => (
+    <SessionPreviewProvider>{child}</SessionPreviewProvider>
+  );
+  const { rerender } = render(renderView(<ResolvedSessionViews detail={detail} />));
+  const loading = <SessionViewsLoading id="selected" role={Role.user} />;
+  rerender(renderView(loading));
+  expect(await screen.findByText("Roster capacity: 12")).toBeTruthy();
+  rerender(renderView(<ResolvedSessionViews detail={{ ...detail, playerCap: 16 }} />));
+  rerender(renderView(loading));
+  expect(screen.getByText("Roster capacity: 16")).toBeTruthy();
+  rerender(renderView(<ReconcileSessionAccess ids={[]} role={Role.user} />));
+  rerender(renderView(loading));
+  expect(screen.queryByText("Roster capacity: 16")).toBeNull();
 });

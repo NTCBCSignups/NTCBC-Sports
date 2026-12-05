@@ -76,13 +76,16 @@ export default function SessionCard({
       {canView && (
         <ParticipantLink
           href={href}
-          onNavigate={() => {
-            selectPreview?.({
-              id: session.id,
-              title: displayTitle,
-              when: `${formatDate(session.date, "short", true)}, ${formatTime(session.time_start)} – ${formatTime(session.time_end)}`,
-              location: session.location_name,
-            });
+          onNavigate={(event) => {
+            selectPreview?.(
+              {
+                id: session.id,
+                title: displayTitle,
+                when: `${formatDate(session.date, "short", true)}, ${formatTime(session.time_start)} – ${formatTime(session.time_end)}`,
+                location: session.location_name,
+              },
+              { href, role: userRole, preventDefault: () => event.preventDefault() },
+            );
             if (!returnTab) return;
             sessionStorage.setItem(
               `last-session:${session.sport}`,
