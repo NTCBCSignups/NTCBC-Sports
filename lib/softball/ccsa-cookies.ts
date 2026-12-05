@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 
-const CCSA_COOKIE_NAME = "ccsa_session";
-const CCSA_EMAIL_COOKIE = "ccsa_email";
+import { SPORT_COOKIES } from "@/lib/sport-cookies";
+
+const { ccsaSession: CCSA_COOKIE_NAME, ccsaEmail: CCSA_EMAIL_COOKIE } = SPORT_COOKIES;
 
 export async function loadCcsaCookies(): Promise<string[]> {
   const cookieStore = await cookies();

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import { Button } from "@/components/ui/button";
 import { BarChart3 } from "lucide-react";
 

@@ -1,14 +1,17 @@
 import "server-only";
+import { cache } from "react";
 import { resolveSportConfigRow, type ResolvedSportConfig } from "@/config/config-resolver";
 import { getSportConfigRow, getSportConfigRows } from "@/lib/get-data";
 
 /**
  * Returns resolved config from the database.
  */
-export async function getResolvedSportConfig(sport: string): Promise<ResolvedSportConfig | null> {
-  const row = await getSportConfigRow(sport);
-  return row ? resolveSportConfigRow(row) : null;
-}
+export const getResolvedSportConfig = cache(
+  async (sport: string): Promise<ResolvedSportConfig | null> => {
+    const row = await getSportConfigRow(sport);
+    return row ? resolveSportConfigRow(row) : null;
+  },
+);
 
 /**
  * Returns all resolved sport configs from DB rows.

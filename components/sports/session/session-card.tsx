@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import ParticipantLink from "@/components/sports/participant-link";
+import { useSelectSessionPreview } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/sports/badges";
@@ -11,6 +12,7 @@ import { isSignupOpen } from "@/lib/signup-capacity";
 import { cn } from "@/lib/utils";
 import { sessionPillClassFromColor } from "@/lib/session-type-pill";
 import { getSessionPath } from "@/lib/session-route";
+import { sessionSummary } from "@/lib/session-summary";
 import { Role, type SessionTab } from "@/config/config-resolver";
 import { canView as checkCanView, canSignup as checkCanSignup } from "@/lib/tab-access";
 import { SESSION_STATUS } from "@/lib/supabase/types";
@@ -23,6 +25,7 @@ interface SessionCardProps {
   userSignupStatus?: SignupStatus | null;
   returnTab?: string;
   userRole?: Role;
+  sportLabel?: string;
 }
 
 function getSignupStatus(session: SportSession): {
@@ -48,8 +51,10 @@ export default function SessionCard({
   userSignupStatus,
   returnTab,
   userRole,
+  sportLabel,
 }: SessionCardProps) {
   const isOpen = isSignupOpen(session);
+  const selectPreview = useSelectSessionPreview();
   const status = getSignupStatus(session);
   const canView = userRole === undefined || checkCanView(tab, userRole);
   const canSignup = userRole === undefined || checkCanSignup(tab, userRole);
@@ -72,9 +77,19 @@ export default function SessionCard({
       )}
     >
       {canView && (
-        <Link
+        <ParticipantLink
           href={href}
-          onClick={() => {
+          onIntent={() => {
+            void import("./session-view-section").catch((error) =>
+              console.warn("Could not warm session views", error),
+            );
+          }}
+          onNavigate={(event) => {
+            selectPreview?.(sessionSummary(session, tab, sportLabel ?? session.sport), {
+              href,
+              role: userRole,
+              preventDefault: () => event.preventDefault(),
+            });
             if (!returnTab) return;
             sessionStorage.setItem(
               `last-session:${session.sport}`,

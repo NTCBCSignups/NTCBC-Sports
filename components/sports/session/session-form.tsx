@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

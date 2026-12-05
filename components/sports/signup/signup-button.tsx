@@ -25,6 +25,7 @@ import type { SignupStatus } from "@/lib/supabase/types";
 import type { SignupConfirmationDialog } from "@/config/config-resolver";
 import { feedback, toastClasses } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { useForgetSessionDetail } from "@/components/sports/session/session-preview";
 
 type ActiveSignupStatus = SignupPlacement["status"];
 
@@ -66,6 +67,7 @@ export default function SignupButton({
   buttonClassName,
 }: SignupButtonProps) {
   const router = useRouter();
+  const forgetDetail = useForgetSessionDetail();
   const [pending, setPending] = useState(false);
   const [localStatus, setLocalStatus] = useState(userSignupStatus);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,7 @@ export default function SignupButton({
     if ("error" in result) {
       setError(result.error);
     } else {
+      forgetDetail(sessionId);
       setLocalStatus(result.status);
       toast(signupMessage(result), {
         className: signupToastClassByStatus[result.status],
@@ -109,6 +112,7 @@ export default function SignupButton({
     if ("error" in result) {
       setError(result.error);
     } else {
+      forgetDetail(sessionId);
       setLocalStatus("cancelled");
       toast("Response removed.");
       router.refresh();
@@ -123,6 +127,7 @@ export default function SignupButton({
     if ("error" in result) {
       setError(result.error);
     } else {
+      forgetDetail(sessionId);
       setLocalStatus("declined");
       toast("Marked as unable to join.");
       router.refresh();

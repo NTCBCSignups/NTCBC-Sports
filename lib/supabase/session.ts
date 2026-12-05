@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./env";
+import { SPORT_COOKIES } from "@/lib/sport-cookies";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -47,6 +48,11 @@ export async function updateSession(request: NextRequest) {
   const setCookies = supabaseResponse.headers.getSetCookie();
   supabaseResponse = NextResponse.next({ request });
   setCookies.forEach((c) => supabaseResponse.headers.append("Set-Cookie", c));
+  if (!claims) {
+    for (const name of Object.values(SPORT_COOKIES)) {
+      if (request.cookies.has(name)) supabaseResponse.cookies.delete(name);
+    }
+  }
 
   return supabaseResponse;
 }

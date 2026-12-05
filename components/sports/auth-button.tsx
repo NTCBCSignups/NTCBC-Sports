@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LogIn, LogOut } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
+import { finishSportLogout } from "@/lib/sport-storage";
+import { toast } from "sonner";
 
 interface AuthButtonProps {
   user: User | null;
@@ -18,6 +21,20 @@ interface AuthButtonProps {
 
 export default function AuthButton({ user, sport }: AuthButtonProps) {
   const supabase = createClient();
+  const viewerId = user?.id;
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session?.user.id !== viewerId) {
+        if (viewerId) {
+          finishSportLogout();
+          return;
+        }
+        // Drop in-memory route payloads when another tab switches accounts.
+        window.location.replace(sport ? `/${sport}` : "/");
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [supabase, viewerId, sport]);
 
   const handleSignIn = async () => {
     await supabase.auth.signInWithOAuth({
@@ -29,8 +46,12 @@ export default function AuthButton({ user, sport }: AuthButtonProps) {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    window.location.href = sport ? `/${sport}` : "/";
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error(`Could not sign out: ${error.message}`);
+      return;
+    }
+    finishSportLogout();
   };
 
   if (!user) {

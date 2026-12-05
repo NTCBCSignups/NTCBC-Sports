@@ -1,9 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import AuthButton from "@/components/sports/auth-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangelogWidget } from "@/components/sports/changelog-widget";
 import LayoutHeader from "@/components/sports/layout-header";
+import { SessionPreviewProvider } from "@/components/sports/session/session-preview";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { getUser } from "@/lib/supabase/user";
 import { CHANGELOG } from "@/config/changelog";
@@ -33,12 +34,16 @@ export default async function SportLayout({
           NTCBC Signups
         </Link>
         <div className="flex items-center gap-2">
-          {user && <ChangelogWidget entries={CHANGELOG.slice(0, 10)} />}
+          {user && (
+            <ChangelogWidget key={user.id} userId={user.id} entries={CHANGELOG.slice(0, 10)} />
+          )}
           <ThemeToggle />
           <AuthButton user={user} sport={sport} />
         </div>
       </LayoutHeader>
-      {children}
+      <SessionPreviewProvider key={JSON.stringify([sport, user?.id])}>
+        {children}
+      </SessionPreviewProvider>
     </>
   );
 }

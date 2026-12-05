@@ -3,8 +3,11 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/sonner";
+import LogoutBoundary from "@/components/sports/logout-boundary";
+import { RouteNavigation } from "@/components/sports/route-navigation";
 import { ThemeProvider } from "@/components/theme-provider";
-import { PaletteProvider, PALETTE_SCRIPT } from "@/components/palette-provider";
+import { PaletteProvider } from "@/components/palette-provider";
+import { PALETTE_SCRIPT } from "@/lib/palette";
 import { SakuraDecor } from "@/components/sakura-decor";
 import { getClientMigrationScript } from "@/lib/client-migrations";
 import "./globals.css";
@@ -54,12 +57,15 @@ export default function RootLayout({
           <PaletteProvider>
             <div className="min-h-screen bg-background">
               <SakuraDecor />
-              <div className="container mx-auto px-4 py-8">{children}</div>
+              <div className="container mx-auto px-4 py-8">
+                <RouteNavigation>{children}</RouteNavigation>
+              </div>
             </div>
             <Toaster />
           </PaletteProvider>
         </ThemeProvider>
         <Analytics />
+        <LogoutBoundary />
       </body>
     </html>
   );

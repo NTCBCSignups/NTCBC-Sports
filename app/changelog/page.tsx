@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import Image from "next/image";
 import { CHANGELOG } from "@/config/changelog";
 import { ThemeToggle } from "@/components/theme-toggle";

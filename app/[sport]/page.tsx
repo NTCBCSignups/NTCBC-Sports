@@ -1,14 +1,19 @@
 import { Suspense } from "react";
+import NavigationBoundary from "@/components/sports/navigation-boundary";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
-import { getUser, getUserSportRole, getCachedUserSportRole } from "@/lib/supabase/user";
+import { getUser, getCachedUserSportRole } from "@/lib/supabase/user";
 import SessionCard from "@/components/sports/session/session-card";
-import SessionFilter from "@/components/sports/session/session-filter";
+import { ReconcileSessionAccess } from "@/components/sports/session/session-preview";
+import {
+  ResolvedSchedule,
+  ScheduleWhileLoading,
+} from "@/components/sports/session/visited-schedule";
 import TeamAccessBanner from "@/components/sports/signup/team-access-banner";
 import SignInToSignupBanner from "@/components/sports/signup/sign-in-to-signup-banner";
 import SportPageShell from "@/components/sports/sport-page-shell";
+import ParticipantFreshness from "@/components/sports/participant-freshness";
 import {
   Accordion,
   AccordionContent,
@@ -29,6 +34,8 @@ import {
   getUserSignupStatuses,
 } from "@/lib/get-data";
 import type { SignupStatus, AccessRequestStatus } from "@/lib/supabase/types";
+
+export const unstable_dynamicStaleTime = 300;
 
 // ── Access banner text (data-driven) ─────────────────────────────
 function buildAccessLevelText(
@@ -139,12 +146,10 @@ async function SportSessionsContent({
   scrollTo?: string;
   userId: string | null;
 }) {
-  const supabase = await createClient();
-
   // ── Roles & sessions (parallel) ────────────────────────────────
   const [roleResult, sessionsWithCounts] = await Promise.all([
     userId
-      ? getUserSportRole(supabase, userId, sport)
+      ? getCachedUserSportRole(userId, sport)
       : Promise.resolve({ role: Role.anon, isAdmin: false, isTeamMember: false }),
     getUpcomingSessions(sport),
   ]);
@@ -199,6 +204,7 @@ async function SportSessionsContent({
                     tab={t}
                     highlighted={session.id === highlight}
                     returnTab={t.value}
+                    sportLabel={`${config.emoji} ${config.name}`}
                     userRole={userRole}
                     userSignupStatus={userSignupStatusBySession.get(session.id) ?? null}
                   />
@@ -280,6 +286,7 @@ async function SportSessionsContent({
                     }
                     highlighted={session.id === highlight}
                     returnTab={ALL_VALUE}
+                    sportLabel={`${config.emoji} ${config.name}`}
                     userRole={userRole}
                     userSignupStatus={userSignupStatusBySession.get(session.id) ?? null}
                   />
@@ -306,7 +313,13 @@ async function SportSessionsContent({
 
   return (
     <div className="space-y-4">
-      <SessionFilter
+      <ReconcileSessionAccess
+        role={userRole}
+        ids={viewableSessions
+          .filter((s) => userRole >= getResolvedTab(config, s.session_type).permissions.view)
+          .map((s) => s.id)}
+      />
+      <ResolvedSchedule
         defaultValue={defaultValue}
         options={filterOptions}
         scrollTo={scrollTo}
@@ -316,21 +329,7 @@ async function SportSessionsContent({
   );
 }
 
-async function MyStatsGate({ sport, userId }: { sport: string; userId: string }) {
-  const supabase = await createClient();
-  const { role } = await getCachedUserSportRole(supabase, userId, sport);
-  if (role < Role.user) return null;
-  return <MyStatsButton sport={sport} />;
-}
-
-async function AdminButtonGate({ sport, userId }: { sport: string; userId: string }) {
-  const supabase = await createClient();
-  const { role } = await getCachedUserSportRole(supabase, userId, sport);
-  if (role < Role.admin) return null;
-  return <AdminButton sport={sport} />;
-}
-
-async function CalendarExportGate({
+async function ScheduleActions({
   sport,
   userId,
   config,
@@ -339,12 +338,17 @@ async function CalendarExportGate({
   userId: string;
   config: ResolvedSportConfig;
 }) {
-  const supabase = await createClient();
-  const { role } = await getCachedUserSportRole(supabase, userId, sport);
+  const { role } = await getCachedUserSportRole(userId, sport);
   const visibleTabs = config.tabs
     .filter((t) => getFirstUnmetLevel(t, role) !== AccessLevel.overview)
     .map((t) => ({ value: t.value, label: t.label }));
-  return <CalendarExportButton sport={sport} userId={userId} tabs={visibleTabs} />;
+  return (
+    <>
+      {role >= Role.user && <MyStatsButton sport={sport} />}
+      <CalendarExportButton sport={sport} userId={userId} tabs={visibleTabs} />
+      {role >= Role.admin && <AdminButton sport={sport} />}
+    </>
+  );
 }
 
 export default async function SportAuthPage({
@@ -363,6 +367,16 @@ export default async function SportAuthPage({
   // ── Auth ───────────────────────────────────────────────────────
   // Middleware validates the JWT and forwards the user via request header.
   const user = await getUser();
+  const sessions = (
+    <SportSessionsContent
+      config={config}
+      sport={sport}
+      tab={tab}
+      highlight={highlight}
+      scrollTo={session}
+      userId={user?.id ?? null}
+    />
+  );
 
   return (
     <SportPageShell
@@ -371,20 +385,13 @@ export default async function SportAuthPage({
       config={config}
       actions={
         user ? (
-          <>
-            <Suspense>
-              <MyStatsGate sport={sport} userId={user.id} />
-            </Suspense>
-            <Suspense>
-              <CalendarExportGate sport={sport} userId={user.id} config={config} />
-            </Suspense>
-            <Suspense>
-              <AdminButtonGate sport={sport} userId={user.id} />
-            </Suspense>
-          </>
+          <Suspense>
+            <ScheduleActions sport={sport} userId={user.id} config={config} />
+          </Suspense>
         ) : null
       }
     >
+      <ParticipantFreshness fetchedAt={Date.now()} />
       {config.notes && config.notes.length > 0 && (
         <Accordion type="single" collapsible>
           <AccordionItem
@@ -419,16 +426,9 @@ export default async function SportAuthPage({
         </Accordion>
       )}
 
-      <Suspense fallback={<LoadingContent />}>
-        <SportSessionsContent
-          config={config}
-          sport={sport}
-          tab={tab}
-          highlight={highlight}
-          scrollTo={session}
-          userId={user?.id ?? null}
-        />
-      </Suspense>
+      <NavigationBoundary fallback={<ScheduleWhileLoading fallback={<LoadingContent />} />}>
+        {sessions}
+      </NavigationBoundary>
     </SportPageShell>
   );
 }

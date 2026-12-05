@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Role } from "@/config/config-resolver";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
+import { createClient } from "./server";
 
 /**
  * Reads the authenticated user forwarded by middleware via the
@@ -82,10 +83,11 @@ export async function getUserSportRole(
 
 /**
  * Request-scoped cached version of getUserSportRole.
- * Deduplicates multiple calls with the same (supabase, userId, sport) within
- * a single React render pass (e.g., AdminButtonGate + CalendarExportGate).
+ * Key by stable values so separately rendered schedule sections share the same lookup.
  */
-export const getCachedUserSportRole = cache(getUserSportRole);
+export const getCachedUserSportRole = cache(async (userId: string, sport: string) =>
+  getUserSportRole(await createClient(), userId, sport),
+);
 
 /**
  * Asserts the current user is an admin for the given sport.

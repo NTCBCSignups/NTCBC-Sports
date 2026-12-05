@@ -1,5 +1,46 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Participant navigation
+
+The initial app bundle includes the destination skeletons for home, schedules,
+sessions, statistics, admin, and the changelog. An in-app page link can show its
+destination before the route response or page-specific JavaScript arrives. Session
+cards and schedule returns prefer their richer local previews. Loading the skeletons
+does not prefetch rosters or other account data.
+
+Full document loads render the primary content without an intermediate route
+skeleton. Home, schedule, session and admin use the same boundary to stream
+their primary data only on in-app fetches; statistics already waits for its
+authorized result, and the changelog has no asynchronous page data.
+
+The home page stores a versioned, public-only catalog for **all** sports. A returning
+visitor navigating back in-app can browse the last catalog while the current one streams from the server.
+Only card fields (including recurring times and caps) are persisted, never session
+rosters, permissions, or signup status. Signing out purges the catalog, sport
+form drafts, and per-tab session history, discards in-memory pages, and clears
+sport integration cookies on the signed-out request. The signed-out landing
+page fetches public metadata afresh without restoring or persisting it after
+logout. Theme preferences and immutable build assets are unaffected.
+
+Sport and session cards warm their Next.js route on pointer, keyboard, or touch
+intent. Session cards also start loading the session-view JavaScript at that point,
+in parallel with the route rather than after its response. The same client-rendered session screen (breadcrumbs, title, location,
+date and time) is used for every session. On first open it immediately renders
+from the authorized card summary, without waiting for that session's route;
+the server supplies fresh fields, actions and views in the background. After a visit,
+the sport layout remembers the last 20 resolved session views in memory for that
+viewer. Reopening a session shows its roster, counts and signup status while the
+route loads, without waiting for prefetch. Cached views are read-only until the
+current server response arrives. Leaving the sport, switching accounts or reloading
+discards the snapshots; confirmed signup changes and known access changes invalidate
+affected entries. The router also retains complete participant schedule, session,
+and stats pages for five minutes in the tab. This applies to breadcrumb clicks
+as well as history traversal, not to server-side authorization or database caching.
+If a router refresh evicts a visited schedule, its last rendered filters and cards
+remain available in the sport layout while the replacement streams. Pages older
+than 30 seconds recheck on entry or focus; signup placement and capacity remain
+server-authoritative.
+
 ## Database Migrations
 
 **Source of truth:** every schema change lives as a versioned file in `supabase/migrations/` and is committed to git. The remote `supabase_migrations.schema_migrations` table must always be in lockstep with that folder.
