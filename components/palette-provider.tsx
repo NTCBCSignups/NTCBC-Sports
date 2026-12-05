@@ -13,13 +13,9 @@
  */
 
 import * as React from "react";
+import { PALETTE_STORAGE_KEY as STORAGE_KEY } from "@/lib/palette";
 
 export type Palette = "default" | "sakura";
-
-const STORAGE_KEY = "palette";
-
-/** Render-blocking init so the palette is applied before first paint (no flash). */
-export const PALETTE_SCRIPT = `try{if(localStorage.getItem("${STORAGE_KEY}")==="sakura")document.documentElement.classList.add("sakura")}catch(e){}`;
 
 interface PaletteContextValue {
   palette: Palette;
