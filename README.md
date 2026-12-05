@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Participant navigation
+
+The home page stores a versioned, public-only catalog for **all** sports. A returning
+visitor can browse the last catalog while the current one streams from the server.
+Only card fields (including recurring times and caps) are persisted, never session
+rosters, permissions, or signup status.
+
+Sport and session cards warm their Next.js route on pointer, keyboard, or touch
+intent. Personalized route data stays in the router's memory. A session can show
+its selected card summary while details load. Old schedule, session, and stats
+views recheck on entry or focus; signup placement and capacity remain server-authoritative.
+
 ## Database Migrations
 
 **Source of truth:** every schema change lives as a versioned file in `supabase/migrations/` and is committed to git. The remote `supabase_migrations.schema_migrations` table must always be in lockstep with that folder.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import ParticipantLink from "@/components/sports/participant-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { ArrowRight, CalendarDays, Clock, Users } from "lucide-react";
@@ -34,9 +34,9 @@ export default function SportCatalog({
   const notice = refreshFailed && (
     <p role="alert">
       Could not refresh the sport schedule.{" "}
-      <a className="underline" href="/">
+      <button className="underline" onClick={() => window.location.reload()}>
         Try again
-      </a>
+      </button>
     </p>
   );
   if (!sports) return notice || <p role="status">Loading sports...</p>;
@@ -45,7 +45,7 @@ export default function SportCatalog({
       {notice}
       <div className="grid gap-6 md:grid-cols-2 pt-2">
         {sports.map((sport) => (
-          <Link key={sport.id} href={`/${sport.id}`} className="block">
+          <ParticipantLink key={sport.id} href={`/${sport.id}`} className="block">
             <Card className="flex h-full flex-col overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
               <CardHeader>
                 <CardTitle className="text-2xl">
@@ -80,7 +80,7 @@ export default function SportCatalog({
                 </span>
               </CardContent>
             </Card>
-          </Link>
+          </ParticipantLink>
         ))}
       </div>
     </>

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import ParticipantLink from "@/components/sports/participant-link";
+import { useSelectSessionPreview } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/sports/badges";
@@ -50,6 +51,7 @@ export default function SessionCard({
   userRole,
 }: SessionCardProps) {
   const isOpen = isSignupOpen(session);
+  const selectPreview = useSelectSessionPreview();
   const status = getSignupStatus(session);
   const canView = userRole === undefined || checkCanView(tab, userRole);
   const canSignup = userRole === undefined || checkCanSignup(tab, userRole);
@@ -72,9 +74,15 @@ export default function SessionCard({
       )}
     >
       {canView && (
-        <Link
+        <ParticipantLink
           href={href}
-          onClick={() => {
+          onNavigate={() => {
+            selectPreview?.({
+              id: session.id,
+              title: displayTitle,
+              when: `${formatDate(session.date, "short", true)}, ${formatTime(session.time_start)} – ${formatTime(session.time_end)}`,
+              location: session.location_name,
+            });
             if (!returnTab) return;
             sessionStorage.setItem(
               `last-session:${session.sport}`,

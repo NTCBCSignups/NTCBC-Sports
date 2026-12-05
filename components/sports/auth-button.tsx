@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +19,19 @@ interface AuthButtonProps {
 
 export default function AuthButton({ user, sport }: AuthButtonProps) {
   const supabase = createClient();
+  const viewerId = user?.id;
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === "SIGNED_OUT" && viewerId) ||
+        (event === "SIGNED_IN" && session?.user.id !== viewerId)
+      ) {
+        // Drop in-memory route payloads when another tab switches accounts.
+        window.location.replace(sport ? `/${sport}` : "/");
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [supabase, viewerId, sport]);
 
   const handleSignIn = async () => {
     await supabase.auth.signInWithOAuth({

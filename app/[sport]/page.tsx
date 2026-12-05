@@ -9,6 +9,7 @@ import SessionFilter from "@/components/sports/session/session-filter";
 import TeamAccessBanner from "@/components/sports/signup/team-access-banner";
 import SignInToSignupBanner from "@/components/sports/signup/sign-in-to-signup-banner";
 import SportPageShell from "@/components/sports/sport-page-shell";
+import ParticipantFreshness from "@/components/sports/participant-freshness";
 import {
   Accordion,
   AccordionContent,
@@ -385,6 +386,7 @@ export default async function SportAuthPage({
         ) : null
       }
     >
+      <ParticipantFreshness fetchedAt={Date.now()} />
       {config.notes && config.notes.length > 0 && (
         <Accordion type="single" collapsible>
           <AccordionItem

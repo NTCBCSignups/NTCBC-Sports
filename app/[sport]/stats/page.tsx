@@ -5,6 +5,7 @@ import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { getStatsData } from "@/lib/get-statistics";
 import { Role } from "@/config/config-resolver";
 import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
+import ParticipantFreshness from "@/components/sports/participant-freshness";
 import StatsView from "@/components/sports/statistics/stats-view";
 
 export default async function UserStatsPage({ params }: { params: Promise<{ sport: string }> }) {
@@ -24,6 +25,7 @@ export default async function UserStatsPage({ params }: { params: Promise<{ spor
 
   return (
     <div className="max-w-4xl mx-auto mb-12 space-y-6 px-4">
+      <ParticipantFreshness fetchedAt={Date.now()} />
       <BreadcrumbNav
         items={[
           { label: "NTCBC", href: "/" },

@@ -5,6 +5,7 @@ import { getUser, getUserSportRole } from "@/lib/supabase/user";
 import { Badge } from "@/components/ui/badge";
 import { Ban, CalendarDays, Clock, MapPin, ShieldCheck, UserStar } from "lucide-react";
 import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
+import ParticipantFreshness from "@/components/sports/participant-freshness";
 import SignupButton from "@/components/sports/signup/signup-button";
 import TeamAccessBanner from "@/components/sports/signup/team-access-banner";
 import SignInToSignupBanner from "@/components/sports/signup/sign-in-to-signup-banner";
@@ -105,6 +106,7 @@ async function SessionSignupsContent({
 
         {showSignupButton && (
           <SignupButton
+            key={`${sessionId}:${userSignupStatus}`}
             sessionId={sessionId}
             isOpen={isOpen}
             userSignupStatus={userSignupStatus}
@@ -145,23 +147,23 @@ export default async function SessionDetailPage({
 
   const user = await getUser();
 
-  const [session, roleResult, sportUsers] = await Promise.all([
+  const [session, roleResult] = await Promise.all([
     getSession(id),
     user
       ? getUserSportRole(supabase, user.id, sport)
       : Promise.resolve({ role: Role.anon, isAdmin: false, isTeamMember: false }),
-    getSportUsers(sport),
   ]);
 
   // Redirect to sport page if session doesn't exist or user lacks view access
   const tab = getResolvedTab(config, session?.session_type ?? "");
   const userRole = user ? roleResult.role : Role.anon;
 
-  if (!session || userRole < tab.permissions[AccessLevel.view]) {
+  if (!session || session.sport !== sport || userRole < tab.permissions[AccessLevel.view]) {
     redirect(`/${sport}`);
   }
 
   const isAdmin = userRole >= tab.permissions[AccessLevel.admin];
+  const sportUsers = isAdmin ? await getSportUsers(sport) : undefined;
   const isFacilitator = !!user && session.facilitator_id === user.id;
   const isSessionAdmin = isAdmin || isFacilitator;
 
@@ -170,6 +172,7 @@ export default async function SessionDetailPage({
 
   return (
     <div className="max-w-4xl mx-auto mb-12 space-y-6">
+      <ParticipantFreshness fetchedAt={Date.now()} />
       <BreadcrumbNav
         items={[
           { label: "NTCBC", href: "/" },
