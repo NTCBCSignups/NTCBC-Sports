@@ -18,8 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     id: 30,
     date: "2026-12-05",
     title: "Smoother session browsing",
-    description:
-      "Open a session from the schedule to see its time and location right away. When you go back and reopen it, the attendance list stays visible while it updates.",
+    description: "Switching between the schedule and sessions now feels faster.",
   },
   {
     id: 29,
