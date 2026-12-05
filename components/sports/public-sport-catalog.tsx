@@ -7,18 +7,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { ArrowRight, CalendarDays, Clock, Users } from "lucide-react";
 import { publicCatalogSchema, type PublicCatalog } from "@/lib/public-sport-catalog";
 import { cn } from "@/lib/utils";
-const storageKey = "public-sport-catalog:v1";
+import { LOGOUT_EPOCH_KEY, PUBLIC_CATALOG_KEY as storageKey } from "@/lib/sport-storage";
 
 export default function SportCatalog({
   current,
   refreshFailed = false,
+  signedIn = false,
 }: {
   current?: PublicCatalog;
   refreshFailed?: boolean;
+  signedIn?: boolean;
 }) {
   const [stored, setStored] = useState<PublicCatalog>();
   useEffect(() => {
     try {
+      if (!signedIn && localStorage.getItem(LOGOUT_EPOCH_KEY)) return;
       if (current) {
         localStorage.setItem(storageKey, JSON.stringify(current));
       } else {
@@ -28,7 +31,7 @@ export default function SportCatalog({
     } catch (error) {
       console.warn("Public sport catalog storage unavailable or invalid", error);
     }
-  }, [current]);
+  }, [current, signedIn]);
 
   const sports = current ?? stored;
   const notice = refreshFailed && (

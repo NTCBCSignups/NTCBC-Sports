@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/sonner";
+import LogoutBoundary from "@/components/sports/logout-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PaletteProvider } from "@/components/palette-provider";
 import { PALETTE_SCRIPT } from "@/lib/palette";
@@ -61,6 +62,7 @@ export default function RootLayout({
           </PaletteProvider>
         </ThemeProvider>
         <Analytics />
+        <LogoutBoundary />
       </body>
     </html>
   );

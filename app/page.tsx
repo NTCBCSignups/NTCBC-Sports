@@ -11,15 +11,17 @@ import { CHANGELOG } from "@/config/changelog";
 
 export const unstable_dynamicStaleTime = 30;
 
-async function CurrentCatalog() {
+async function CurrentCatalog({ signedIn }: { signedIn: boolean }) {
   let sports: Awaited<ReturnType<typeof getResolvedSportsConfigBySport>>;
   try {
     sports = await getResolvedSportsConfigBySport();
   } catch (error) {
     console.error("Unable to refresh public sport catalog", error);
-    return <SportCatalog refreshFailed />;
+    return <SportCatalog refreshFailed signedIn={signedIn} />;
   }
-  return <SportCatalog current={Object.values(sports).map(publicSportSummary)} />;
+  return (
+    <SportCatalog signedIn={signedIn} current={Object.values(sports).map(publicSportSummary)} />
+  );
 }
 
 export default async function Home() {
@@ -42,8 +44,8 @@ export default async function Home() {
         activities build community and share the gospel. Everyone is welcome regardless of faith
         background or for sports - skill level. Come join us for great vibes and fellowship!
       </p>
-      <Suspense fallback={<SportCatalog />}>
-        <CurrentCatalog />
+      <Suspense fallback={<SportCatalog signedIn={!!user} />}>
+        <CurrentCatalog signedIn={!!user} />
       </Suspense>
     </div>
   );

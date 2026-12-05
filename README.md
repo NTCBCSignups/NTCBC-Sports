@@ -5,10 +5,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 The home page stores a versioned, public-only catalog for **all** sports. A returning
 visitor can browse the last catalog while the current one streams from the server.
 Only card fields (including recurring times and caps) are persisted, never session
-rosters, permissions, or signup status.
+rosters, permissions, or signup status. Signing out purges the catalog, sport
+form drafts, and per-tab session history, discards in-memory pages, and clears
+sport integration cookies on the signed-out request. The signed-out landing
+page fetches public metadata afresh without restoring or persisting it after
+logout. Theme preferences and immutable build assets are unaffected.
 
 Sport and session cards warm their Next.js route on pointer, keyboard, or touch
-intent. On first open a session can show its selected card summary. After a visit,
+intent. The same client-rendered session screen (breadcrumbs, title, location,
+date and time) is used for every session. On first open it immediately renders
+from the authorized card summary, without waiting for that session's route;
+the server supplies fresh fields, actions and views in the background. After a visit,
 the sport layout remembers the last 20 resolved session views in memory for that
 viewer. Reopening a session shows its roster, counts and signup status while the
 route loads, without waiting for prefetch. Cached views are read-only until the

@@ -5,10 +5,44 @@ import SportCatalog from "@/components/sports/public-sport-catalog";
 import { publicSportSummary } from "@/lib/public-sport-catalog";
 import { resolveSportConfig } from "@/config/config-resolver";
 import { BASE_CONFIG } from "../fixtures/config";
+import {
+  LOGOUT_EPOCH_KEY,
+  PUBLIC_CATALOG_KEY,
+  purgeSportStorage,
+  syncTabLogout,
+} from "@/lib/sport-storage";
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
+});
+
+it("purges sport metadata and drafts while keeping site preferences, and does not restore the catalog after logout", () => {
+  const catalog = [publicSportSummary(resolveSportConfig(BASE_CONFIG))];
+  localStorage.setItem(PUBLIC_CATALOG_KEY, JSON.stringify(catalog));
+  localStorage.setItem("configurator:session-7", "draft");
+  localStorage.setItem("theme", "dark");
+  sessionStorage.setItem("last-session:volleyball", "7");
+  sessionStorage.setItem("last-session:basketball", "9");
+  purgeSportStorage();
+  expect(localStorage.getItem("theme")).toBe("dark");
+  expect(localStorage.getItem("configurator:session-7")).toBeNull();
+  expect(sessionStorage.length).toBe(0);
+  localStorage.setItem(LOGOUT_EPOCH_KEY, "signed-out");
+  render(<SportCatalog current={catalog} />);
+  expect(screen.getByRole("link", { name: /Volleyball/ })).toBeTruthy();
+  expect(localStorage.getItem(PUBLIC_CATALOG_KEY)).toBeNull();
+});
+
+it("cleans up a tab that missed logout without repeatedly wiping its new history", () => {
+  const key = "last-session:volleyball";
+  sessionStorage.setItem(key, "previous account");
+  syncTabLogout("new epoch");
+  expect(sessionStorage.getItem(key)).toBeNull();
+  sessionStorage.setItem(key, "new visit");
+  syncTabLogout("new epoch");
+  expect(sessionStorage.getItem(key)).toBe("new visit");
 });
 
 it("restores even unvisited sports without retaining internal config or response columns", () => {

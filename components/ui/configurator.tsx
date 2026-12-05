@@ -14,10 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { statusColors } from "@/lib/styles";
+import { SPORT_DRAFT_PREFIX as DRAFT_PREFIX } from "@/lib/sport-storage";
 
 // ── localStorage helpers ─────────────────────────────────────────
 
-const DRAFT_PREFIX = "configurator:";
 const DRAFT_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 interface StoredDraft<T, M = unknown> {
