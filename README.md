@@ -8,6 +8,10 @@ destination before the route response or page-specific JavaScript arrives. Sessi
 cards and schedule returns prefer their richer local previews. Loading the skeletons
 does not prefetch rosters or other account data.
 
+A full schedule reload renders the authorized schedule in the initial document
+instead of painting a skeleton between the old and refreshed cards. In-app
+navigation can still stream updates over the local preview.
+
 The home page stores a versioned, public-only catalog for **all** sports. A returning
 visitor can browse the last catalog while the current one streams from the server.
 Only card fields (including recurring times and caps) are persisted, never session

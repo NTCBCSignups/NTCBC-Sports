@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -378,6 +379,17 @@ export default async function SportAuthPage({
   // ── Auth ───────────────────────────────────────────────────────
   // Middleware validates the JWT and forwards the user via request header.
   const user = await getUser();
+  const sessions = (
+    <SportSessionsContent
+      config={config}
+      sport={sport}
+      tab={tab}
+      highlight={highlight}
+      scrollTo={session}
+      userId={user?.id ?? null}
+    />
+  );
+  const isClientFetch = (await headers()).get("sec-fetch-dest") === "empty";
 
   return (
     <SportPageShell
@@ -435,16 +447,13 @@ export default async function SportAuthPage({
         </Accordion>
       )}
 
-      <Suspense fallback={<ScheduleWhileLoading fallback={<LoadingContent />} />}>
-        <SportSessionsContent
-          config={config}
-          sport={sport}
-          tab={tab}
-          highlight={highlight}
-          scrollTo={session}
-          userId={user?.id ?? null}
-        />
-      </Suspense>
+      {isClientFetch ? (
+        <Suspense fallback={<ScheduleWhileLoading fallback={<LoadingContent />} />}>
+          {sessions}
+        </Suspense>
+      ) : (
+        sessions
+      )}
     </SportPageShell>
   );
 }
