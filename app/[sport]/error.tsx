@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 
 export default function SportError({
   error,

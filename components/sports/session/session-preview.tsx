@@ -18,6 +18,7 @@ import type { Role } from "@/config/config-resolver";
 import { VisitedScheduleProvider, useForgetSchedule } from "./visited-schedule";
 import SessionScreen from "./session-screen";
 import type { SessionSummary } from "@/lib/session-summary";
+import { CurrentRouteShell } from "@/components/sports/route-navigation";
 
 const SessionViewSection = dynamic(() => import("./session-view-section"));
 
@@ -144,7 +145,9 @@ function PreviewContent({ preview, detail }: { preview: Preview | null; detail?:
   );
   return preview ? (
     <SessionScreen summary={preview}>{content}</SessionScreen>
-  ) : (
+  ) : detail ? (
     <div className="max-w-4xl mx-auto">{content}</div>
+  ) : (
+    <CurrentRouteShell />
   );
 }

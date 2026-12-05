@@ -2,6 +2,12 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Participant navigation
 
+The initial app bundle includes the destination skeletons for home, schedules,
+sessions, statistics, admin, and the changelog. An in-app page link can show its
+destination before the route response or page-specific JavaScript arrives. Session
+cards and schedule returns prefer their richer local previews. Loading the skeletons
+does not prefetch rosters or other account data.
+
 The home page stores a versioned, public-only catalog for **all** sports. A returning
 visitor can browse the last catalog while the current one streams from the server.
 Only card fields (including recurring times and caps) are persisted, never session

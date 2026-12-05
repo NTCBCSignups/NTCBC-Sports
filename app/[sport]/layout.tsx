@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import AuthButton from "@/components/sports/auth-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangelogWidget } from "@/components/sports/changelog-widget";

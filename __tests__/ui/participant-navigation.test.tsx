@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { ComponentProps } from "react";
+import { Suspense, useState, type ComponentProps } from "react";
+import { RouteLink, RouteNavigation } from "@/components/sports/route-navigation";
 import ParticipantLink from "@/components/sports/participant-link";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
 import {
@@ -20,7 +21,7 @@ import {
   SessionViewsLoading,
 } from "@/components/sports/session/session-preview";
 
-const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useParams: () => ({ id: "selected" }),
@@ -31,14 +32,49 @@ vi.mock("@/components/sports/session/session-view-section", () => ({
   default: ({ playerCap }: { playerCap: number }) => <p>Roster capacity: {playerCap}</p>,
 }));
 vi.mock("next/link", () => ({
-  default: ({ prefetch, ...props }: ComponentProps<"a"> & { prefetch: boolean | null }) => (
-    <a {...props} data-prefetch={String(prefetch)} />
-  ),
+  default: ({
+    prefetch,
+    onNavigate,
+    ...props
+  }: ComponentProps<"a"> & {
+    prefetch: boolean | null;
+    onNavigate?: (event: { preventDefault(): void }) => void;
+  }) => <a {...props} onClick={(event) => onNavigate?.(event)} data-prefetch={String(prefetch)} />,
 }));
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   router.refresh.mockClear();
+});
+
+it("switches to the destination shell while a cold route is suspended, then shows the resolved page", async () => {
+  let resolve!: () => void;
+  let ready = false;
+  const response = new Promise<void>((done) => {
+    resolve = done;
+  });
+  function Pages() {
+    const [stats, setStats] = useState(false);
+    router.push.mockImplementation(() => setStats(true));
+    if (stats && !ready) throw response;
+    return stats ? <p>Resolved stats</p> : <RouteLink href="/volleyball/stats">My stats</RouteLink>;
+  }
+  render(
+    <Suspense>
+      <RouteNavigation>
+        <Pages />
+      </RouteNavigation>
+    </Suspense>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "My stats" }));
+  expect(screen.getByRole("heading", { name: "Statistics" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "My stats" })).toBeNull();
+  await act(async () => {
+    ready = true;
+    resolve();
+  });
+  expect(screen.getByText("Resolved stats")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Statistics" })).toBeNull();
 });
 
 it("keeps the requested schedule tab visible through a route miss, but not after invalidation", () => {
@@ -132,7 +168,7 @@ it("only displays a card preview for the matching destination", () => {
     </SessionPreviewProvider>,
   );
   fireEvent.click(screen.getByText("other"));
-  expect(screen.queryByRole("heading")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Morning practice" })).toBeNull();
   fireEvent.click(screen.getByText("selected"));
   expect(screen.getByRole("heading").textContent).toBe("Morning practice");
 });

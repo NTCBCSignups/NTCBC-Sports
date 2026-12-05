@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { ScheduleReturnLink } from "./session/visited-schedule";

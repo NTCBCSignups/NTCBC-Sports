@@ -48,7 +48,12 @@ export default function SportCatalog({
       {notice}
       <div className="grid gap-6 md:grid-cols-2 pt-2">
         {sports.map((sport) => (
-          <ParticipantLink key={sport.id} href={`/${sport.id}`} className="block">
+          <ParticipantLink
+            key={sport.id}
+            href={`/${sport.id}`}
+            shellTitle={`${sport.emoji} ${sport.name}`}
+            className="block"
+          >
             <Card className="flex h-full flex-col overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
               <CardHeader>
                 <CardTitle className="text-2xl">

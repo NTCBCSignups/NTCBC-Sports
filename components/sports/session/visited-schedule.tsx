@@ -9,7 +9,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import { RouteLink as Link } from "@/components/sports/route-navigation";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SessionFilter from "./session-filter";
 
