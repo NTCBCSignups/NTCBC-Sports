@@ -8,7 +8,7 @@ export default function ParticipantLink(props: Omit<ComponentProps<typeof Link>,
   return (
     <Link
       {...props}
-      prefetch={intent ? true : null}
+      prefetch={intent}
       onMouseEnter={() => setIntent(true)}
       onFocus={() => setIntent(true)}
       onTouchStart={() => setIntent(true)}

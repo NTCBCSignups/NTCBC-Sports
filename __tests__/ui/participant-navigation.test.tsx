@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: ComponentProps<"a"> & { prefetch: boolean | null }) => (
-    <a {...props} data-prefetch={prefetch ? "full" : "auto"} />
+    <a {...props} data-prefetch={String(prefetch)} />
   ),
 }));
 afterEach(() => {
@@ -35,10 +35,10 @@ it.each(["focus", "mouseEnter", "touchStart"] as const)(
         <ParticipantLink href="/b">B</ParticipantLink>
       </>,
     );
-    expect(screen.getByText("A").dataset.prefetch).toBe("auto");
+    expect(screen.getByText("A").dataset.prefetch).toBe("false");
     fireEvent[event](screen.getByText("A"));
-    expect(screen.getByText("A").dataset.prefetch).toBe("full");
-    expect(screen.getByText("B").dataset.prefetch).toBe("auto");
+    expect(screen.getByText("A").dataset.prefetch).toBe("true");
+    expect(screen.getByText("B").dataset.prefetch).toBe("false");
   },
 );
 
