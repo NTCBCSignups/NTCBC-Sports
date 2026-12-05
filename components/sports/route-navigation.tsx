@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -17,10 +17,6 @@ type Destination = { pathname: string; title?: string };
 const NavigateContext = createContext<((href: string, destination: Destination) => void) | null>(
   null,
 );
-
-export function CurrentRouteShell() {
-  return <RouteShell pathname={usePathname()} />;
-}
 
 export function RouteNavigation({ children }: { children: ReactNode }) {
   const router = useRouter();

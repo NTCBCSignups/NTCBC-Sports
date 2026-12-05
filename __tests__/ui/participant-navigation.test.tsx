@@ -5,6 +5,7 @@ import { Suspense, useState, type ComponentProps } from "react";
 import { RouteLink, RouteNavigation } from "@/components/sports/route-navigation";
 import ParticipantLink from "@/components/sports/participant-link";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
+import NavigationBoundary from "@/components/sports/navigation-boundary";
 import {
   ResolvedSchedule,
   ScheduleWhileLoading,
@@ -13,7 +14,6 @@ import {
 } from "@/components/sports/session/visited-schedule";
 import { Role } from "@/config/config-resolver";
 import {
-  SessionPreviewLoading,
   SessionPreviewProvider,
   useSelectSessionPreview,
   ResolvedSessionViews,
@@ -22,6 +22,8 @@ import {
 } from "@/components/sports/session/session-preview";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+const requestHeaders = vi.hoisted(() => new Headers());
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useParams: () => ({ id: "selected" }),
@@ -45,7 +47,27 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   router.refresh.mockClear();
+  router.push.mockReset();
+  requestHeaders.delete("sec-fetch-dest");
 });
+
+it.each(["document", "empty"])(
+  "only streams a loading fallback on in-app fetches (%s)",
+  async (dest) => {
+    requestHeaders.set("sec-fetch-dest", dest);
+    function Waiting(): never {
+      throw new Promise<void>(() => {});
+    }
+    const boundary = await NavigationBoundary({
+      children: <Waiting />,
+      fallback: <p>Navigation preview</p>,
+    });
+    render(<Suspense fallback={<p>Waiting for document</p>}>{boundary}</Suspense>);
+    expect(
+      screen.getByText(dest === "empty" ? "Navigation preview" : "Waiting for document"),
+    ).toBeTruthy();
+  },
+);
 
 it("switches to the destination shell while a cold route is suspended, then shows the resolved page", async () => {
   let resolve!: () => void;
@@ -136,24 +158,34 @@ it("rechecks a stale prefetched view but not a fresh return or simultaneous focu
   expect(router.refresh).toHaveBeenCalledTimes(1);
 });
 
-it("only displays a card preview for the matching destination", () => {
+it("displays the selected card's summary while its route is suspended", async () => {
+  let finish!: () => void;
+  router.push.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
   function Select({ id }: { id: string }) {
     const select = useSelectSessionPreview();
     return (
       <button
         onClick={() =>
-          select?.({
-            id,
-            sport: "volleyball",
-            sportLabel: "Volleyball",
-            title: "Morning practice",
-            date: "Saturday",
-            time: "10 AM",
-            location: "Gym",
-            tabLabel: "Practice",
-            tabClass: "",
-            cancelled: false,
-          })
+          select?.(
+            {
+              id,
+              sport: "volleyball",
+              sportLabel: "Volleyball",
+              title: `${id} practice`,
+              date: "Saturday",
+              time: "10 AM",
+              location: "Gym",
+              tabLabel: "Practice",
+              tabClass: "",
+              cancelled: false,
+            },
+            { href: `/volleyball/session/${id}`, preventDefault: () => {} },
+          )
         }
       >
         {id}
@@ -164,13 +196,12 @@ it("only displays a card preview for the matching destination", () => {
     <SessionPreviewProvider>
       <Select id="other" />
       <Select id="selected" />
-      <SessionPreviewLoading />
     </SessionPreviewProvider>,
   );
-  fireEvent.click(screen.getByText("other"));
-  expect(screen.queryByRole("heading", { name: "Morning practice" })).toBeNull();
   fireEvent.click(screen.getByText("selected"));
-  expect(screen.getByRole("heading").textContent).toBe("Morning practice");
+  expect(screen.getByRole("heading").textContent).toBe("selected practice");
+  expect(screen.queryByRole("heading", { name: "other practice" })).toBeNull();
+  await act(async () => finish());
 });
 
 it("retains resolved views between visits, replaces refreshed data and forgets revoked access", async () => {

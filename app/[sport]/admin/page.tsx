@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
+import NavigationBoundary from "@/components/sports/navigation-boundary";
 import { createClient } from "@/lib/supabase/server";
 import { getUser, getUserSportRole } from "@/lib/supabase/user";
 import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
@@ -94,9 +94,9 @@ export default async function AdminPage({
       <h1 className="text-3xl font-bold text-foreground">{config.name} Admin</h1>
 
       <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-        <Suspense fallback={<LoadingAdminContent />}>
+        <NavigationBoundary fallback={<LoadingAdminContent />}>
           <AdminShell sport={sport} userId={user.id} requestedTab={tab} config={config} />
-        </Suspense>
+        </NavigationBoundary>
       </div>
     </div>
   );

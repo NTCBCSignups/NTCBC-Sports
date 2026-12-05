@@ -1,10 +1,9 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
+import NavigationBoundary from "@/components/sports/navigation-boundary";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
-import { getUser, getUserSportRole, getCachedUserSportRole } from "@/lib/supabase/user";
+import { getUser, getCachedUserSportRole } from "@/lib/supabase/user";
 import SessionCard from "@/components/sports/session/session-card";
 import { ReconcileSessionAccess } from "@/components/sports/session/session-preview";
 import {
@@ -147,12 +146,10 @@ async function SportSessionsContent({
   scrollTo?: string;
   userId: string | null;
 }) {
-  const supabase = await createClient();
-
   // ── Roles & sessions (parallel) ────────────────────────────────
   const [roleResult, sessionsWithCounts] = await Promise.all([
     userId
-      ? getUserSportRole(supabase, userId, sport)
+      ? getCachedUserSportRole(userId, sport)
       : Promise.resolve({ role: Role.anon, isAdmin: false, isTeamMember: false }),
     getUpcomingSessions(sport),
   ]);
@@ -332,21 +329,7 @@ async function SportSessionsContent({
   );
 }
 
-async function MyStatsGate({ sport, userId }: { sport: string; userId: string }) {
-  const supabase = await createClient();
-  const { role } = await getCachedUserSportRole(supabase, userId, sport);
-  if (role < Role.user) return null;
-  return <MyStatsButton sport={sport} />;
-}
-
-async function AdminButtonGate({ sport, userId }: { sport: string; userId: string }) {
-  const supabase = await createClient();
-  const { role } = await getCachedUserSportRole(supabase, userId, sport);
-  if (role < Role.admin) return null;
-  return <AdminButton sport={sport} />;
-}
-
-async function CalendarExportGate({
+async function ScheduleActions({
   sport,
   userId,
   config,
@@ -355,12 +338,17 @@ async function CalendarExportGate({
   userId: string;
   config: ResolvedSportConfig;
 }) {
-  const supabase = await createClient();
-  const { role } = await getCachedUserSportRole(supabase, userId, sport);
+  const { role } = await getCachedUserSportRole(userId, sport);
   const visibleTabs = config.tabs
     .filter((t) => getFirstUnmetLevel(t, role) !== AccessLevel.overview)
     .map((t) => ({ value: t.value, label: t.label }));
-  return <CalendarExportButton sport={sport} userId={userId} tabs={visibleTabs} />;
+  return (
+    <>
+      {role >= Role.user && <MyStatsButton sport={sport} />}
+      <CalendarExportButton sport={sport} userId={userId} tabs={visibleTabs} />
+      {role >= Role.admin && <AdminButton sport={sport} />}
+    </>
+  );
 }
 
 export default async function SportAuthPage({
@@ -389,7 +377,6 @@ export default async function SportAuthPage({
       userId={user?.id ?? null}
     />
   );
-  const isClientFetch = (await headers()).get("sec-fetch-dest") === "empty";
 
   return (
     <SportPageShell
@@ -398,17 +385,9 @@ export default async function SportAuthPage({
       config={config}
       actions={
         user ? (
-          <>
-            <Suspense>
-              <MyStatsGate sport={sport} userId={user.id} />
-            </Suspense>
-            <Suspense>
-              <CalendarExportGate sport={sport} userId={user.id} config={config} />
-            </Suspense>
-            <Suspense>
-              <AdminButtonGate sport={sport} userId={user.id} />
-            </Suspense>
-          </>
+          <Suspense>
+            <ScheduleActions sport={sport} userId={user.id} config={config} />
+          </Suspense>
         ) : null
       }
     >
@@ -447,13 +426,9 @@ export default async function SportAuthPage({
         </Accordion>
       )}
 
-      {isClientFetch ? (
-        <Suspense fallback={<ScheduleWhileLoading fallback={<LoadingContent />} />}>
-          {sessions}
-        </Suspense>
-      ) : (
-        sessions
-      )}
+      <NavigationBoundary fallback={<ScheduleWhileLoading fallback={<LoadingContent />} />}>
+        {sessions}
+      </NavigationBoundary>
     </SportPageShell>
   );
 }

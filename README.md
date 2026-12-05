@@ -8,12 +8,13 @@ destination before the route response or page-specific JavaScript arrives. Sessi
 cards and schedule returns prefer their richer local previews. Loading the skeletons
 does not prefetch rosters or other account data.
 
-A full schedule reload renders the authorized schedule in the initial document
-instead of painting a skeleton between the old and refreshed cards. In-app
-navigation can still stream updates over the local preview.
+Full document loads render the primary content without an intermediate route
+skeleton. Home, schedule, session and admin use the same boundary to stream
+their primary data only on in-app fetches; statistics already waits for its
+authorized result, and the changelog has no asynchronous page data.
 
 The home page stores a versioned, public-only catalog for **all** sports. A returning
-visitor can browse the last catalog while the current one streams from the server.
+visitor navigating back in-app can browse the last catalog while the current one streams from the server.
 Only card fields (including recurring times and caps) are persisted, never session
 rosters, permissions, or signup status. Signing out purges the catalog, sport
 form drafts, and per-tab session history, discards in-memory pages, and clears

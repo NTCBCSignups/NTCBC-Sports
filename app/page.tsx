@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Suspense } from "react";
+import NavigationBoundary from "@/components/sports/navigation-boundary";
 import { getResolvedSportsConfigBySport } from "@/lib/get-sport-config";
 import { publicSportSummary } from "@/lib/public-sport-catalog";
 import SportCatalog from "@/components/sports/public-sport-catalog";
@@ -46,9 +46,9 @@ export default async function Home() {
         activities build community and share the gospel. Everyone is welcome regardless of faith
         background or for sports - skill level. Come join us for great vibes and fellowship!
       </p>
-      <Suspense fallback={<SportCatalog signedIn={!!user} />}>
+      <NavigationBoundary fallback={<SportCatalog signedIn={!!user} />}>
         <CurrentCatalog signedIn={!!user} />
-      </Suspense>
+      </NavigationBoundary>
     </div>
   );
 }

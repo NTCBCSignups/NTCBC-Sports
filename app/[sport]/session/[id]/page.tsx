@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import NavigationBoundary from "@/components/sports/navigation-boundary";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUser, getUserSportRole } from "@/lib/supabase/user";
@@ -317,7 +318,7 @@ export default async function SessionDetailPage({
         </StatusBanner>
       )}
 
-      <Suspense fallback={<SessionViewsLoading id={id} role={userRole} />}>
+      <NavigationBoundary fallback={<SessionViewsLoading id={id} role={userRole} />}>
         <SessionSignupsContent
           sessionId={session.id}
           sport={sport}
@@ -332,7 +333,7 @@ export default async function SessionDetailPage({
           tabLabel={tab.label}
           signupConfirmationDialog={tab.signupConfirmationDialog}
         />
-      </Suspense>
+      </NavigationBoundary>
     </SessionScreen>
   );
 }

@@ -9,7 +9,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { LoadingContent } from "@/components/sports/loading-content";
 import { StatusBadge } from "@/components/sports/badges";
@@ -18,31 +18,26 @@ import type { Role } from "@/config/config-resolver";
 import { VisitedScheduleProvider, useForgetSchedule } from "./visited-schedule";
 import SessionScreen from "./session-screen";
 import type { SessionSummary } from "@/lib/session-summary";
-import { CurrentRouteShell } from "@/components/sports/route-navigation";
 
 const SessionViewSection = dynamic(() => import("./session-view-section"));
 
-type Preview = SessionSummary;
-
-const PreviewContext = createContext<Preview | null>(null);
 type Detail = ComponentProps<typeof SessionViewSection> & { signupStatus: SignupStatus | null };
 const DetailsContext = createContext<Map<string, Detail> | null>(null);
 const SelectContext = createContext<
   | ((
-      preview: Preview,
-      navigation?: { href: string; role?: Role; preventDefault: () => void },
+      preview: SessionSummary,
+      navigation: { href: string; role?: Role; preventDefault: () => void },
     ) => void)
   | null
 >(null);
 
 export function SessionPreviewProvider({ children }: { children: ReactNode }) {
-  const [preview, select] = useState<Preview | null>(null);
+  const [preview, select] = useState<SessionSummary | null>(null);
   const [details] = useState(() => new Map<string, Detail>());
   const [pending, startNavigation] = useTransition();
   const router = useRouter();
   const open: NonNullable<React.ContextType<typeof SelectContext>> = (next, navigation) => {
     select(next);
-    if (!navigation) return;
     const detail = details.get(next.id);
     if (detail && detail.userRole !== navigation.role) {
       details.delete(next.id);
@@ -55,10 +50,18 @@ export function SessionPreviewProvider({ children }: { children: ReactNode }) {
     <VisitedScheduleProvider>
       <DetailsContext.Provider value={details}>
         <SelectContext.Provider value={open}>
-          <PreviewContext.Provider value={preview}>
-            {pending && preview && <PreviewContent preview={preview} detail={pendingDetail} />}
-            <div hidden={pending && !!preview}>{children}</div>
-          </PreviewContext.Provider>
+          {pending && preview && (
+            <SessionScreen summary={preview}>
+              {pendingDetail ? (
+                <CachedViews detail={pendingDetail} />
+              ) : (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Loading session views...
+                </p>
+              )}
+            </SessionScreen>
+          )}
+          <div hidden={pending && !!preview}>{children}</div>
         </SelectContext.Provider>
       </DetailsContext.Provider>
     </VisitedScheduleProvider>
@@ -102,18 +105,6 @@ export function useSelectSessionPreview() {
   return useContext(SelectContext);
 }
 
-export function SessionPreviewLoading() {
-  const preview = useContext(PreviewContext);
-  const details = useContext(DetailsContext);
-  const { id } = useParams();
-  return (
-    <PreviewContent
-      preview={preview?.id === id ? preview : null}
-      detail={typeof id === "string" ? details?.get(id) : undefined}
-    />
-  );
-}
-
 export function SessionViewsLoading({ id, role }: { id: string; role: Role }) {
   const detail = useContext(DetailsContext)?.get(id);
   return detail?.userRole === role ? <CachedViews detail={detail} /> : <LoadingContent />;
@@ -132,22 +123,5 @@ function CachedViews({ detail }: { detail: Detail }) {
         <SessionViewSection {...detail} isSessionAdmin={false} />
       </fieldset>
     </div>
-  );
-}
-
-function PreviewContent({ preview, detail }: { preview: Preview | null; detail?: Detail }) {
-  const content = detail ? (
-    <CachedViews detail={detail} />
-  ) : (
-    <p role="status" className="text-sm text-muted-foreground">
-      Loading session views...
-    </p>
-  );
-  return preview ? (
-    <SessionScreen summary={preview}>{content}</SessionScreen>
-  ) : detail ? (
-    <div className="max-w-4xl mx-auto">{content}</div>
-  ) : (
-    <CurrentRouteShell />
   );
 }
