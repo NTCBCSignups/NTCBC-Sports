@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { ArrowRight, CalendarDays, Clock, Users } from "lucide-react";
+import { publicCatalogSchema, type PublicCatalog } from "@/lib/public-sport-catalog";
+import { cn } from "@/lib/utils";
+const storageKey = "public-sport-catalog:v1";
+
+export default function SportCatalog({
+  current,
+  refreshFailed = false,
+}: {
+  current?: PublicCatalog;
+  refreshFailed?: boolean;
+}) {
+  const [stored, setStored] = useState<PublicCatalog>();
+  useEffect(() => {
+    try {
+      if (current) {
+        localStorage.setItem(storageKey, JSON.stringify(current));
+      } else {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) setStored(publicCatalogSchema.parse(JSON.parse(raw)));
+      }
+    } catch (error) {
+      console.warn("Public sport catalog storage unavailable or invalid", error);
+    }
+  }, [current]);
+
+  const sports = current ?? stored;
+  const notice = refreshFailed && (
+    <p role="alert">
+      Could not refresh the sport schedule.{" "}
+      <a className="underline" href="/">
+        Try again
+      </a>
+    </p>
+  );
+  if (!sports) return notice || <p role="status">Loading sports...</p>;
+  return (
+    <>
+      {notice}
+      <div className="grid gap-6 md:grid-cols-2 pt-2">
+        {sports.map((sport) => (
+          <Link key={sport.id} href={`/${sport.id}`} className="block">
+            <Card className="flex h-full flex-col overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
+              <CardHeader>
+                <CardTitle className="text-2xl">
+                  {sport.emoji} {sport.name}
+                </CardTitle>
+                <CardDescription className="text-muted-foreground">{sport.type}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-1 space-y-4">
+                <div className="flex-1 space-y-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4" />
+                    <span>{sport.day}</span>
+                  </div>
+                  {sport.sessions?.map((session) => (
+                    <div key={session.time} className="flex justify-between">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4" />
+                        <span>{session.time}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4" />
+                        <span>{session.playerCap} player cap</span>
+                      </div>
+                    </div>
+                  ))}
+                  {sport.description && !sport.sessions && (
+                    <p className="text-muted-foreground">{sport.description}</p>
+                  )}
+                </div>
+                <span className={cn(buttonVariants(), "w-full rounded-full has-[>svg]:px-8")}>
+                  View sign-ups <ArrowRight className="w-4 h-4 shrink-0" />
+                </span>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}

@@ -360,6 +360,6 @@ export async function getSportConfigRows(): Promise<SportConfigDbRow[]> {
     .select("id, emoji, name, type, description, config, updated_by, updated_at, created_at")
     .order("created_at", { ascending: true });
 
-  if (error || !data) return [];
+  if (error) throw new Error("Could not load sport configurations", { cause: error });
   return data.map((row) => mapSportConfigRow(row));
 }
