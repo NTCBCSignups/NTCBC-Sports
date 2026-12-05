@@ -4,40 +4,42 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
-  useRef,
+  useState,
   useTransition,
   type ComponentProps,
   type ReactNode,
-  type RefObject,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SessionFilter from "./session-filter";
 
 type Schedule = ComponentProps<typeof SessionFilter>;
-const ScheduleContext = createContext<RefObject<Schedule | null> | null>(null);
+const ScheduleContext = createContext<Schedule | null>(null);
+const SaveScheduleContext = createContext<((schedule: Schedule | null) => void) | null>(null);
 const OpenScheduleContext = createContext<((href: string) => boolean) | null>(null);
 
 export function VisitedScheduleProvider({ children }: { children: ReactNode }) {
-  const schedule = useRef<Schedule | null>(null);
+  const [schedule, saveSchedule] = useState<Schedule | null>(null);
   const [pending, startNavigation] = useTransition();
   const router = useRouter();
   function open(href: string) {
-    if (!schedule.current || href !== `/${schedule.current.sport}`) return false;
+    if (!schedule || href !== `/${schedule.sport}`) return false;
     startNavigation(() => router.push(href));
     return true;
   }
   return (
-    <ScheduleContext.Provider value={schedule}>
-      <OpenScheduleContext.Provider value={open}>
-        {pending && schedule.current && (
-          <div className="max-w-4xl mx-auto mb-12">
-            <SessionFilter {...schedule.current} />
-          </div>
-        )}
-        <div hidden={pending && !!schedule.current}>{children}</div>
-      </OpenScheduleContext.Provider>
-    </ScheduleContext.Provider>
+    <SaveScheduleContext.Provider value={saveSchedule}>
+      <ScheduleContext.Provider value={schedule}>
+        <OpenScheduleContext.Provider value={open}>
+          {pending && schedule && (
+            <div className="max-w-4xl mx-auto mb-12">
+              <SessionFilter {...schedule} />
+            </div>
+          )}
+          <div hidden={pending && !!schedule}>{children}</div>
+        </OpenScheduleContext.Provider>
+      </ScheduleContext.Provider>
+    </SaveScheduleContext.Provider>
   );
 }
 
@@ -65,15 +67,15 @@ export function ScheduleReturnLink({
 }
 
 export function ResolvedSchedule(props: Schedule) {
-  const entry = useContext(ScheduleContext);
+  const save = useContext(SaveScheduleContext);
   useLayoutEffect(() => {
-    if (entry) entry.current = props;
-  }, [entry, props]);
+    save?.(props);
+  }, [save, props]);
   return <SessionFilter {...props} />;
 }
 
 export function ScheduleWhileLoading({ fallback }: { fallback: ReactNode }) {
-  const schedule = useContext(ScheduleContext)?.current;
+  const schedule = useContext(ScheduleContext);
   const path = usePathname();
   const tab = useSearchParams().get("tab");
   if (!schedule || path !== `/${schedule.sport}`) return fallback;
@@ -83,8 +85,6 @@ export function ScheduleWhileLoading({ fallback }: { fallback: ReactNode }) {
 }
 
 export function useForgetSchedule() {
-  const entry = useContext(ScheduleContext);
-  return () => {
-    if (entry) entry.current = null;
-  };
+  const save = useContext(SaveScheduleContext);
+  return () => save?.(null);
 }
