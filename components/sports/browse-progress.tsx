@@ -1,14 +1,7 @@
 import { Loader2 } from "lucide-react";
 
-export function BrowsePending({ delayed = false }: { delayed?: boolean }) {
-  return (
-    <span
-      data-browse-pending={delayed ? "delayed" : "immediate"}
-      role="status"
-      aria-label="Loading"
-      className="sr-only"
-    />
-  );
+export function BrowsePending() {
+  return <span data-browse-pending role="status" aria-label="Loading" className="sr-only" />;
 }
 
 export function BrowseBrand() {

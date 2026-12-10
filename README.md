@@ -5,10 +5,10 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 The initial app bundle includes the destination skeletons for home, schedules,
 sessions, statistics, admin, and the changelog. An in-app page link can show its
 destination before the route response or page-specific JavaScript arrives. Session
-cards prefer their richer local previews. Home sport cards and the sport breadcrumb
-keep the current page visible until the schedule is ready. Slow home-card navigation
-shows the header spinner after 150 ms instead of flashing a schedule skeleton. Loading the skeletons
-does not prefetch rosters or other account data.
+cards prefer their richer local previews. Home sport cards and schedule breadcrumbs
+show the destination skeleton while navigation is pending rather than leaving a
+spinner on the previous page. Once the app is loaded, drawing these skeletons
+needs no network request. This does not enable offline reloads or cache private pages.
 
 Home, sport schedules and session details can restore saved browsing data on
 document reload as well as in-app navigation. Personal statistics and admin

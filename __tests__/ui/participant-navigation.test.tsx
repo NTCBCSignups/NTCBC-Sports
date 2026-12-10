@@ -62,7 +62,6 @@ vi.mock("@/components/sports/session/session-view-section", () => ({
   ),
 }));
 vi.mock("next/link", () => ({
-  useLinkStatus: () => ({ pending: false }),
   default: ({
     prefetch,
     onNavigate,
@@ -99,51 +98,57 @@ it.each(["document", "empty"])(
   },
 );
 
-it("switches to the destination shell while a cold route is suspended, then shows the resolved page", async () => {
-  let resolve!: () => void;
-  let ready = false;
-  const response = new Promise<void>((done) => {
-    resolve = done;
-  });
-  function Pages() {
-    const [stats, setStats] = useState(false);
-    router.push.mockImplementation(() => setStats(true));
-    if (stats && !ready) throw response;
-    return stats ? <p>Resolved stats</p> : <RouteLink href="/volleyball/stats">My stats</RouteLink>;
-  }
-  render(
-    <Suspense>
-      <RouteNavigation>
-        <Pages />
-      </RouteNavigation>
-    </Suspense>,
-  );
-  fireEvent.click(screen.getByRole("link", { name: "My stats" }));
-  expect(screen.getByRole("heading", { name: "Statistics" })).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "My stats" })).toBeNull();
-  await act(async () => {
-    ready = true;
-    resolve();
-  });
-  expect(screen.getByText("Resolved stats")).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "Statistics" })).toBeNull();
-});
-
-it("prefetches the sport breadcrumb without replacing the session with a temporary shell", () => {
-  render(
-    <RouteNavigation>
+it.each([
+  ["My stats", "Statistics", () => <RouteLink href="/volleyball/stats">My stats</RouteLink>],
+  [
+    "Volleyball",
+    "Volleyball schedule",
+    () => <ParticipantLink href="/volleyball">Volleyball</ParticipantLink>,
+  ],
+  [
+    "Schedule",
+    "Volleyball schedule",
+    () => (
       <BreadcrumbNav
         current="Session details"
         items={[{ label: "Schedule", href: "/volleyball", schedule: true }]}
       />
-    </RouteNavigation>,
-  );
-  const link = screen.getByRole("link", { name: "Schedule" });
-  expect(link.dataset.prefetch).toBe("true");
-  fireEvent.click(link);
-  expect(screen.getByText("Session details")).toBeTruthy();
-  expect(router.push).not.toHaveBeenCalled();
-});
+    ),
+  ],
+] as const)(
+  "shows the destination immediately while a cold page is suspended (link: %s)",
+  async (label, destination, source) => {
+    let resolve!: () => void;
+    let ready = false;
+    const response = new Promise<void>((done) => {
+      resolve = done;
+    });
+    function Pages() {
+      const [navigated, setNavigated] = useState(false);
+      router.push.mockImplementation(() => setNavigated(true));
+      if (navigated && !ready) throw response;
+      return navigated ? <p>Resolved page</p> : source();
+    }
+    render(
+      <Suspense>
+        <RouteNavigation>
+          <Pages />
+        </RouteNavigation>
+      </Suspense>,
+    );
+    const link = screen.getByRole("link", { name: label });
+    if (label === "Schedule") expect(link.dataset.prefetch).toBe("true");
+    fireEvent.click(link);
+    expect(screen.getByRole("heading", { name: destination })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: label })).toBeNull();
+    await act(async () => {
+      ready = true;
+      resolve();
+    });
+    expect(screen.getByText("Resolved page")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: destination })).toBeNull();
+  },
+);
 
 it.each(["focus", "mouseEnter", "touchStart"] as const)(
   "warms only the intended card on %s",
@@ -161,18 +166,6 @@ it.each(["focus", "mouseEnter", "touchStart"] as const)(
     expect(screen.getByText("B").dataset.prefetch).toBe("false");
   },
 );
-
-it("keeps the catalog visible instead of painting a temporary schedule shell", () => {
-  render(
-    <RouteNavigation>
-      <h1>NTCBC Signups</h1>
-      <ParticipantLink href="/volleyball">Volleyball</ParticipantLink>
-    </RouteNavigation>,
-  );
-  fireEvent.click(screen.getByRole("link", { name: "Volleyball" }));
-  expect(screen.getByRole("heading").textContent).toBe("NTCBC Signups");
-  expect(router.push).not.toHaveBeenCalled();
-});
 
 it("rechecks a stale prefetched view but not a fresh return or simultaneous focus", () => {
   vi.useFakeTimers();

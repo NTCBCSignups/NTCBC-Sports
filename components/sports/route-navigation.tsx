@@ -35,13 +35,14 @@ export function RouteNavigation({ children }: { children: ReactNode }) {
   );
 }
 
-export function RouteLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "onNavigate">) {
+export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof Link>) {
   const navigate = useContext(NavigateContext);
   return (
     <Link
       {...props}
       href={href}
       onNavigate={(event) => {
+        if (onNavigate) return onNavigate(event);
         if (!navigate || typeof href !== "string" || props.replace || props.scroll === false)
           return;
         const target = new URL(href, window.location.href);
