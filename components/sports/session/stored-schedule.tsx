@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AccessLevel, Role } from "@/config/config-resolver";
 import {
@@ -141,21 +141,27 @@ export function StoredSchedule({
   storageKey,
   sport,
   current,
+  destinationSearch,
+  fallback = <BrowsePending />,
 }: {
   storageKey: string;
   sport: string;
   current?: Omit<SavedSchedule, "cards" | "expiresAt">;
+  destinationSearch?: string;
+  fallback?: ReactNode;
 }) {
   const stored = useStoredSchedule(storageKey);
-  const params = useSearchParams();
-  if (!stored || (current && current.role !== stored.role)) return <BrowsePending />;
+  const routeParams = useSearchParams();
+  const params =
+    destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
+  if (!stored || (current && current.role !== stored.role)) return fallback;
   const { sportLabel, organizers, role } = current ?? stored;
   const cards = visibleCards(stored, sport, current ?? stored);
   const requested =
     params.get("tab") ??
     cards.find(({ session }) => session.id === params.get("session"))?.tab.value;
   const { filters, active } = scheduleFilters(current ?? stored, cards, requested);
-  if (!active) return <BrowsePending />;
+  if (!active) return fallback;
   const options = filters.map(({ value, label, rows }) => ({
     value,
     label,
@@ -175,6 +181,7 @@ export function StoredSchedule({
       {!current && <h1 className="text-4xl font-bold">{sportLabel}</h1>}
       <BrowsePending />
       <SessionFilter
+        restoreScroll={destinationSearch === undefined}
         sport={sport}
         defaultValue={active}
         options={options}

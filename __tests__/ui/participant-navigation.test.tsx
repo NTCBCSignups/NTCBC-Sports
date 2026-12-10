@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Suspense, useState, type ComponentProps } from "react";
-import { RouteLink, RouteNavigation } from "@/components/sports/route-navigation";
+import { RouteLink, RouteNavigation, ScheduleViewer } from "@/components/sports/route-navigation";
 import ParticipantLink from "@/components/sports/participant-link";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
 import NavigationBoundary from "@/components/sports/navigation-boundary";
@@ -251,6 +251,51 @@ it("shows sessions in the requested, configured, or automatic schedule tab", () 
   expect(selected([practice, game], "game")?.value).toBe("game");
   expect(selected([practice, game], "game", "practice")?.value).toBe("practice");
 });
+
+it.each(["viewer", "another-account"])(
+  "selects the %s's schedule preview before the route responds",
+  async (viewer) => {
+    vi.setSystemTime(new Date("2026-07-18T12:00Z"));
+    const game = { ...practice, value: "game", label: "Game" };
+    const storageKey = scheduleKey("volleyball", "viewer");
+    render(
+      <SaveSchedule
+        storageKey={storageKey}
+        snapshot={{
+          sportLabel: "Saved volleyball",
+          role: Role.user,
+          tabs: [practice, game],
+          cards: [practiceCard({ session_type: "game", title: "Cached match" })],
+          expiresAt: null,
+        }}
+      />,
+    ).unmount();
+    let finish!: () => void;
+    router.push.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <RouteNavigation>
+        <ScheduleViewer userId={viewer}>
+          <ParticipantLink href="/volleyball?tab=game">Open schedule</ParticipantLink>
+        </ScheduleViewer>
+      </RouteNavigation>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Open schedule" }));
+    if (viewer === "viewer") {
+      expect(screen.getByRole("heading", { name: "Saved volleyball" })).toBeTruthy();
+      expect(screen.getByText("Cached match")).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "Volleyball schedule" })).toBeNull();
+    } else {
+      expect(screen.getByRole("heading", { name: "Volleyball schedule" })).toBeTruthy();
+      expect(screen.queryByText("Cached match")).toBeNull();
+    }
+    await act(async () => finish());
+  },
+);
 
 it("restores only current, authorized schedule cards for the same viewer and drops the preview on logout", () => {
   vi.setSystemTime(new Date("2026-07-18T12:00:00Z"));

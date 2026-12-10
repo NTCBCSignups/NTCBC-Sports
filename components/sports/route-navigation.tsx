@@ -12,16 +12,42 @@ import {
   type ReactNode,
 } from "react";
 import { RouteShell } from "./route-shell";
+import { StoredSchedule } from "./session/stored-schedule";
+import { scheduleKey } from "@/lib/schedule-snapshot";
 
-const NavigateContext = createContext<((url: URL) => void) | null>(null);
+const ViewerContext = createContext<string | null | undefined>(undefined);
+export function ScheduleViewer({
+  userId,
+  children,
+}: {
+  userId: string | null;
+  children: ReactNode;
+}) {
+  return <ViewerContext.Provider value={userId}>{children}</ViewerContext.Provider>;
+}
+const NavigateContext = createContext<((url: URL, viewer?: string | null) => void) | null>(null);
 
 export function RouteNavigation({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [destination, setDestination] = useState("");
+  const [destination, setDestination] = useState<ReactNode>(null);
   const [pending, startTransition] = useTransition();
   const navigate = useCallback(
-    (url: URL) => {
-      setDestination(url.pathname);
+    (url: URL, viewer?: string | null) => {
+      const shell = <RouteShell pathname={url.pathname} />;
+      const sport = /^\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+      setDestination(
+        sport && sport !== "changelog" && viewer !== undefined ? (
+          <StoredSchedule
+            key={scheduleKey(sport, viewer)}
+            storageKey={scheduleKey(sport, viewer)}
+            sport={sport}
+            destinationSearch={url.search}
+            fallback={shell}
+          />
+        ) : (
+          shell
+        ),
+      );
       startTransition(() => router.push(url.pathname + url.search + url.hash));
     },
     [router],
@@ -29,7 +55,7 @@ export function RouteNavigation({ children }: { children: ReactNode }) {
   const showShell = pending && !!destination;
   return (
     <NavigateContext.Provider value={navigate}>
-      {showShell && <RouteShell pathname={destination} />}
+      {showShell && destination}
       <div hidden={showShell}>{children}</div>
     </NavigateContext.Provider>
   );
@@ -37,6 +63,7 @@ export function RouteNavigation({ children }: { children: ReactNode }) {
 
 export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof Link>) {
   const navigate = useContext(NavigateContext);
+  const viewer = useContext(ViewerContext);
   return (
     <Link
       {...props}
@@ -52,7 +79,7 @@ export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof 
         )
           return;
         event.preventDefault();
-        navigate(target);
+        navigate(target, viewer);
       }}
     />
   );

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { RouteLink as Link } from "@/components/sports/route-navigation";
+import { RouteLink as Link, ScheduleViewer } from "@/components/sports/route-navigation";
 import AuthButton from "@/components/sports/auth-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangelogWidget } from "@/components/sports/changelog-widget";
@@ -20,7 +20,7 @@ export default async function SportLayout({
   const user = await getUser();
 
   return (
-    <>
+    <ScheduleViewer userId={user?.id ?? null}>
       <LayoutHeader>
         <Link
           href="/"
@@ -44,6 +44,6 @@ export default async function SportLayout({
       >
         {children}
       </SessionPreviewProvider>
-    </>
+    </ScheduleViewer>
   );
 }

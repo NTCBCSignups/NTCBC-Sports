@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { getPublicCatalog } from "@/lib/get-sport-config";
 import SportCatalog from "@/components/sports/public-sport-catalog";
+import { ScheduleViewer } from "@/components/sports/route-navigation";
 import { BrowseBrand } from "@/components/sports/browse-progress";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -46,7 +47,9 @@ export default async function Home() {
         fetchedAt={Date.now()}
         staleTimeMs={catalog ? unstable_dynamicStaleTime * 1000 : 30_000}
       />
-      <SportCatalog signedIn={!!user} current={catalog} refreshFailed={!catalog} />
+      <ScheduleViewer userId={user?.id ?? null}>
+        <SportCatalog signedIn={!!user} current={catalog} refreshFailed={!catalog} />
+      </ScheduleViewer>
     </div>
   );
 }

@@ -6,8 +6,9 @@ The initial app bundle includes the destination skeletons for home, schedules,
 sessions, statistics, admin, and the changelog. An in-app page link can show its
 destination before the route response or page-specific JavaScript arrives. Session
 cards prefer their richer local previews. Home sport cards and schedule breadcrumbs
-show the destination skeleton while navigation is pending rather than leaving a
-spinner on the previous page. Once the app is loaded, drawing these skeletons
+show the current viewer's saved schedule before the route responds, using the
+destination's tab selection. Only a cache miss needs the destination skeleton.
+Once the app is loaded, drawing these previews
 needs no network request. This does not enable offline reloads or cache private pages.
 
 Home, sport schedules and session details can restore saved browsing data on
