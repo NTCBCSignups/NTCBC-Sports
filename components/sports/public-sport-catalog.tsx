@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import HomeFrame from "./home-frame";
 import { BrowsePending } from "./browse-progress";
 import ParticipantLink from "@/components/sports/participant-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,10 +15,12 @@ export default function SportCatalog({
   current,
   refreshFailed = false,
   signedIn = false,
+  navigationPreview = false,
 }: {
   current?: PublicCatalog;
   refreshFailed?: boolean;
   signedIn?: boolean;
+  navigationPreview?: boolean;
 }) {
   const [stored, setStored] = useState<PublicCatalog>();
   useLayoutEffect(() => {
@@ -44,7 +47,7 @@ export default function SportCatalog({
     </p>
   );
   if (!sports) return notice || <BrowsePending />;
-  return (
+  const cards = (
     <>
       {notice}
       {!current && !refreshFailed && <BrowsePending />}
@@ -90,4 +93,5 @@ export default function SportCatalog({
       </div>
     </>
   );
+  return navigationPreview ? <HomeFrame actions={null}>{cards}</HomeFrame> : cards;
 }

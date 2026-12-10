@@ -99,15 +99,10 @@ it.each(["document", "empty"])(
 );
 
 it.each([
-  ["My stats", "Statistics", () => <RouteLink href="/volleyball/stats">My stats</RouteLink>],
-  [
-    "Volleyball",
-    "Volleyball schedule",
-    () => <ParticipantLink href="/volleyball">Volleyball</ParticipantLink>,
-  ],
+  ["My stats", () => <RouteLink href="/volleyball/stats">My stats</RouteLink>],
+  ["Volleyball", () => <ParticipantLink href="/volleyball">Volleyball</ParticipantLink>],
   [
     "Schedule",
-    "Volleyball schedule",
     () => (
       <BreadcrumbNav
         current="Session details"
@@ -116,8 +111,8 @@ it.each([
     ),
   ],
 ] as const)(
-  "shows the destination immediately while a cold page is suspended (link: %s)",
-  async (label, destination, source) => {
+  "leaves the page blank while a cold destination is suspended (link: %s)",
+  async (label, source) => {
     let resolve!: () => void;
     let ready = false;
     const response = new Promise<void>((done) => {
@@ -139,14 +134,15 @@ it.each([
     const link = screen.getByRole("link", { name: label });
     if (label === "Schedule") expect(link.dataset.prefetch).toBe("true");
     fireEvent.click(link);
-    expect(screen.getByRole("heading", { name: destination })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Loading" }).textContent).toBe("");
+    expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByRole("link", { name: label })).toBeNull();
     await act(async () => {
       ready = true;
       resolve();
     });
     expect(screen.getByText("Resolved page")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: destination })).toBeNull();
+    expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
   },
 );
 
@@ -288,9 +284,10 @@ it.each(["viewer", "another-account"])(
     if (viewer === "viewer") {
       expect(screen.getByRole("heading", { name: "Saved volleyball" })).toBeTruthy();
       expect(screen.getByText("Cached match")).toBeTruthy();
+      expect(screen.getByText("Cached match").closest("[inert]")).toBeNull();
       expect(screen.queryByRole("heading", { name: "Volleyball schedule" })).toBeNull();
     } else {
-      expect(screen.getByRole("heading", { name: "Volleyball schedule" })).toBeTruthy();
+      expect(screen.queryByRole("heading")).toBeNull();
       expect(screen.queryByText("Cached match")).toBeNull();
     }
     await act(async () => finish());

@@ -18,6 +18,7 @@ interface SessionFilterProps {
   sport: string;
   showFilters?: boolean;
   restoreScroll?: boolean;
+  onSelectTab?: (value: string) => void;
 }
 
 export default function SessionFilter({
@@ -27,6 +28,7 @@ export default function SessionFilter({
   sport,
   showFilters = true,
   restoreScroll = true,
+  onSelectTab,
 }: SessionFilterProps) {
   const searchParams = useSearchParams();
   const [value, setValue] = useState(defaultValue);
@@ -73,6 +75,7 @@ export default function SessionFilter({
 
   const handleChange = (next: string) => {
     setValue(next);
+    if (onSelectTab) return onSelectTab(next);
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
     params.delete("highlight");

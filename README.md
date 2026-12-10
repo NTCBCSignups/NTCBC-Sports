@@ -2,14 +2,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Participant navigation
 
-The initial app bundle includes the destination skeletons for home, schedules,
-sessions, statistics, admin, and the changelog. An in-app page link can show its
-destination before the route response or page-specific JavaScript arrives. Session
-cards prefer their richer local previews. Home sport cards and schedule breadcrumbs
-show the current viewer's saved schedule before the route responds, using the
-destination's tab selection. Only a cache miss needs the destination skeleton.
-Once the app is loaded, drawing these previews
-needs no network request. This does not enable offline reloads or cache private pages.
+During in-app navigation, show the saved public catalog, the current viewer's
+schedule, or the selected session preview before the route responds. Cached
+sport cards and schedule tabs remain usable. If there is no preview, the page
+is visually blank until content arrives; loading is announced to screen readers.
+This does not enable offline reloads or cache private pages for offline use.
 
 Home, sport schedules and session details can restore saved browsing data on
 document reload as well as in-app navigation. Personal statistics and admin

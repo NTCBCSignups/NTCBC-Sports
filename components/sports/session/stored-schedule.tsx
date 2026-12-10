@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState, useTransition, type ReactNode } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AccessLevel, Role } from "@/config/config-resolver";
 import {
@@ -16,6 +16,7 @@ import { sessionSummary } from "@/lib/session-summary";
 import { SessionCardGrid } from "./session-card";
 import SessionFilter from "./session-filter";
 import { emptySignupPreview } from "../signup/signup-summary-header";
+import SportPageShell from "../sport-page-shell";
 
 export function StoredSignupCounts({
   storageKey,
@@ -142,26 +143,26 @@ export function StoredSchedule({
   sport,
   current,
   destinationSearch,
-  fallback = <BrowsePending />,
+  onSelectTab,
 }: {
   storageKey: string;
   sport: string;
   current?: Omit<SavedSchedule, "cards" | "expiresAt">;
   destinationSearch?: string;
-  fallback?: ReactNode;
+  onSelectTab?: (value: string) => void;
 }) {
   const stored = useStoredSchedule(storageKey);
   const routeParams = useSearchParams();
   const params =
     destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
-  if (!stored || (current && current.role !== stored.role)) return fallback;
+  if (!stored || (current && current.role !== stored.role)) return <BrowsePending />;
   const { sportLabel, organizers, role } = current ?? stored;
   const cards = visibleCards(stored, sport, current ?? stored);
   const requested =
     params.get("tab") ??
     cards.find(({ session }) => session.id === params.get("session"))?.tab.value;
   const { filters, active } = scheduleFilters(current ?? stored, cards, requested);
-  if (!active) return fallback;
+  if (!active) return <BrowsePending />;
   const options = filters.map(({ value, label, rows }) => ({
     value,
     label,
@@ -176,11 +177,14 @@ export function StoredSchedule({
       />
     ),
   }));
-  return (
-    <div aria-busy="true" inert={!current}>
-      {!current && <h1 className="text-4xl font-bold">{sportLabel}</h1>}
+  const schedule = (
+    <div aria-busy="true" inert={!current && destinationSearch === undefined}>
+      {!current && destinationSearch === undefined && (
+        <h1 className="text-4xl font-bold">{sportLabel}</h1>
+      )}
       <BrowsePending />
       <SessionFilter
+        onSelectTab={onSelectTab}
         restoreScroll={destinationSearch === undefined}
         sport={sport}
         defaultValue={active}
@@ -188,5 +192,12 @@ export function StoredSchedule({
         scrollTo={params.get("session") ?? undefined}
       />
     </div>
+  );
+  return destinationSearch === undefined ? (
+    schedule
+  ) : (
+    <SportPageShell title={sportLabel} description={stored.description}>
+      {schedule}
+    </SportPageShell>
   );
 }

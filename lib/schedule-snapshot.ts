@@ -47,6 +47,7 @@ const tab = z.object({
 });
 const metadata = z.object({
   sportLabel: z.string(),
+  description: z.string().optional(),
   organizers: z.string().optional(),
   tabs: z.array(tab),
   defaultTab: z.string().optional(),
@@ -83,6 +84,7 @@ export function scheduleFilters(
 export function scheduleMetadata(config: ResolvedSportConfig, role: Role) {
   return metadata.parse({
     sportLabel: `${config.emoji} ${config.name}`,
+    description: config.description,
     organizers: config.organizers,
     tabs: config.tabs,
     defaultTab: config.defaultTab,

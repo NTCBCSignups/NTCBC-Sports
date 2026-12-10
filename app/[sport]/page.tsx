@@ -321,7 +321,8 @@ async function LiveSchedulePage({
 
   return (
     <SportPageShell
-      config={config}
+      title={`${config.emoji} ${config.name}`}
+      description={config.description}
       actions={
         user ? (
           <Suspense>
