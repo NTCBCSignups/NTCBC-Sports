@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Suspense, useState, type ComponentProps } from "react";
-import { RouteLink, RouteNavigation, ScheduleViewer } from "@/components/sports/route-navigation";
+import { RouteLink, RouteNavigation } from "@/components/sports/route-navigation";
 import ParticipantLink from "@/components/sports/participant-link";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
 import NavigationBoundary from "@/components/sports/navigation-boundary";
@@ -248,9 +248,13 @@ it("shows sessions in the requested, configured, or automatic schedule tab", () 
   expect(selected([practice, game], "game", "practice")?.value).toBe("practice");
 });
 
-it.each(["viewer", "another-account"])(
-  "selects the %s's schedule preview before the route responds",
-  async (viewer) => {
+it.each([
+  ["viewer", "game", true],
+  ["viewer", "practice", false],
+  ["another-account", "game", false],
+] as const)(
+  "only paints the %s's schedule when tab %s has cached cards",
+  async (viewer, tab, hasCards) => {
     vi.setSystemTime(new Date("2026-07-18T12:00Z"));
     const game = { ...practice, value: "game", label: "Game" };
     const storageKey = scheduleKey("volleyball", "viewer");
@@ -274,20 +278,24 @@ it.each(["viewer", "another-account"])(
         }),
     );
     render(
-      <RouteNavigation>
-        <ScheduleViewer userId={viewer}>
-          <ParticipantLink href="/volleyball?tab=game">Open schedule</ParticipantLink>
-        </ScheduleViewer>
+      <RouteNavigation viewer={viewer} headerActions={<button>User menu</button>}>
+        <ParticipantLink href={`/volleyball?tab=${tab}`}>Open schedule</ParticipantLink>
       </RouteNavigation>,
     );
+    const userMenu = screen.getByRole("button", { name: "User menu" });
+    const logo = screen.getByRole("img", { name: "NTCBC" });
     fireEvent.click(screen.getByRole("link", { name: "Open schedule" }));
-    if (viewer === "viewer") {
+    expect(screen.getByRole("button", { name: "User menu" })).toBe(userMenu);
+    expect(screen.getByRole("img", { name: "NTCBC" })).toBe(logo);
+    if (hasCards) {
       expect(screen.getByRole("heading", { name: "Saved volleyball" })).toBeTruthy();
       expect(screen.getByText("Cached match")).toBeTruthy();
       expect(screen.getByText("Cached match").closest("[inert]")).toBeNull();
       expect(screen.queryByRole("heading", { name: "Volleyball schedule" })).toBeNull();
     } else {
       expect(screen.queryByRole("heading")).toBeNull();
+      expect(screen.queryByRole("tablist")).toBeNull();
+      expect(screen.getByRole("status", { name: "Loading" }).textContent).toBe("");
       expect(screen.queryByText("Cached match")).toBeNull();
     }
     await act(async () => finish());

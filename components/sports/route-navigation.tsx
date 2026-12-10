@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import LayoutHeader from "./layout-header";
 import {
   createContext,
   useCallback,
@@ -11,77 +12,71 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { BrowsePending } from "./browse-progress";
+import { BlankNavigation } from "./browse-progress";
 import SportCatalog from "./public-sport-catalog";
 import { SessionPreviewProvider } from "./session/session-preview";
 import { StoredSchedule } from "./session/stored-schedule";
 import { scheduleKey } from "@/lib/schedule-snapshot";
 
-const ViewerContext = createContext<string | null | undefined>(undefined);
-export function ScheduleViewer({
-  userId,
-  children,
-}: {
-  userId: string | null;
-  children: ReactNode;
-}) {
-  return <ViewerContext.Provider value={userId}>{children}</ViewerContext.Provider>;
-}
-const NavigateContext = createContext<((url: URL, viewer?: string | null) => void) | null>(null);
+const NavigateContext = createContext<((url: URL) => void) | null>(null);
 const PendingPath = createContext<string | null>(null);
 
-export function RouteNavigation({ children }: { children: ReactNode }) {
+export function RouteNavigation({
+  children,
+  viewer = null,
+  headerActions,
+}: {
+  children: ReactNode;
+  viewer?: string | null;
+  headerActions?: ReactNode;
+}) {
   const router = useRouter();
-  const [destination, setDestination] = useState<{ url: URL; viewer?: string | null } | null>(null);
+  const pathname = usePathname();
+  const [destination, setDestination] = useState<URL | null>(null);
   const [pending, startTransition] = useTransition();
   const navigate = useCallback(
-    (url: URL, viewer?: string | null) => {
-      setDestination({ url, viewer });
+    (url: URL) => {
+      setDestination(url);
       startTransition(() => router.push(url.pathname + url.search + url.hash));
     },
     [router],
   );
   const preview = pending ? destination : null;
-  const sport = preview && /^\/([^/]+)\/?$/.exec(preview.url.pathname)?.[1];
+  const sport = preview && /^\/([^/]+)\/?$/.exec(preview.pathname)?.[1];
   return (
     <NavigateContext.Provider value={navigate}>
-      {preview && (
-        <PendingPath.Provider value={preview.url.pathname}>
-          <ViewerContext.Provider value={preview.viewer}>
-            {preview.url.pathname === "/" ? (
-              <SportCatalog navigationPreview signedIn={!!preview.viewer} />
-            ) : sport && sport !== "changelog" && preview.viewer !== undefined ? (
-              <SessionPreviewProvider
-                key={scheduleKey(sport, preview.viewer)}
+      <PendingPath.Provider value={preview?.pathname ?? null}>
+        {headerActions && (
+          <LayoutHeader pathname={preview?.pathname ?? pathname}>{headerActions}</LayoutHeader>
+        )}
+        {preview &&
+          (preview.pathname === "/" ? (
+            <SportCatalog navigationPreview signedIn={!!viewer} />
+          ) : sport && sport !== "changelog" ? (
+            <SessionPreviewProvider key={scheduleKey(sport, viewer)} sport={sport} userId={viewer}>
+              <StoredSchedule
+                storageKey={scheduleKey(sport, viewer)}
                 sport={sport}
-                userId={preview.viewer}
-              >
-                <StoredSchedule
-                  storageKey={scheduleKey(sport, preview.viewer)}
-                  sport={sport}
-                  destinationSearch={preview.url.search}
-                  onSelectTab={(value) => {
-                    const target = new URL(preview.url);
-                    target.searchParams.set("tab", value);
-                    target.searchParams.delete("highlight");
-                    navigate(target, preview.viewer);
-                  }}
-                />
-              </SessionPreviewProvider>
-            ) : (
-              <BrowsePending />
-            )}
-          </ViewerContext.Provider>
-        </PendingPath.Provider>
-      )}
-      <div hidden={!!preview}>{children}</div>
+                destinationSearch={preview.search}
+                onSelectTab={(value) => {
+                  const target = new URL(preview);
+                  target.searchParams.set("tab", value);
+                  target.searchParams.delete("highlight");
+                  navigate(target);
+                }}
+              />
+            </SessionPreviewProvider>
+          ) : (
+            <BlankNavigation />
+          ))}
+        <div hidden={!!preview}>{children}</div>
+      </PendingPath.Provider>
     </NavigateContext.Provider>
   );
 }
 
 export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof Link>) {
   const navigate = useContext(NavigateContext);
-  const viewer = useContext(ViewerContext);
   const pendingPath = useContext(PendingPath);
   return (
     <Link
@@ -98,7 +93,7 @@ export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof 
         )
           return;
         event.preventDefault();
-        navigate(target, viewer);
+        navigate(target);
       }}
     />
   );

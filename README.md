@@ -5,7 +5,12 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 During in-app navigation, show the saved public catalog, the current viewer's
 schedule, or the selected session preview before the route responds. Cached
 sport cards and schedule tabs remain usable. If there is no preview, the page
-is visually blank until content arrives; loading is announced to screen readers.
+body is visually blank until content arrives; loading is announced to screen readers.
+The logo, site name, theme control and account menu live in the root layout,
+outside the replaceable body. Navigation keeps them mounted rather than rebuilding
+them from a second cache of account data.
+A schedule snapshot with no visible cards for the selected tab does not render
+just its heading and filters. The live page supplies the actual empty state.
 This does not enable offline reloads or cache private pages for offline use.
 
 Home, sport schedules and session details can restore saved browsing data on

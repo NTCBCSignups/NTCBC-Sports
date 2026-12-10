@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useState } from "react";
 import HomeFrame from "./home-frame";
-import { BrowsePending } from "./browse-progress";
+import { BlankNavigation, BrowsePending } from "./browse-progress";
 import ParticipantLink from "@/components/sports/participant-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -46,6 +46,7 @@ export default function SportCatalog({
       </button>
     </p>
   );
+  if (!sports?.length && navigationPreview) return <BlankNavigation />;
   if (!sports) return notice || <BrowsePending />;
   const cards = (
     <>
@@ -93,5 +94,5 @@ export default function SportCatalog({
       </div>
     </>
   );
-  return navigationPreview ? <HomeFrame actions={null}>{cards}</HomeFrame> : cards;
+  return navigationPreview ? <HomeFrame>{cards}</HomeFrame> : cards;
 }

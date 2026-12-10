@@ -351,6 +351,9 @@
   opacity: 0;
 }
 /* A streamed fallback can signal activity before client hydration. */
+body:has([data-blank-navigation]:not([hidden] *)) :is(.petal, .sakura-glitter) {
+  visibility: hidden;
+}
 .browse-spinner {
   display: none;
 }

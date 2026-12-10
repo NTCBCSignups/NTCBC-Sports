@@ -1,5 +1,9 @@
 import { Loader2 } from "lucide-react";
 
+export function BlankNavigation() {
+  return <span role="status" aria-label="Loading" className="sr-only" data-blank-navigation />;
+}
+
 export function BrowsePending() {
   return <span data-browse-pending role="status" aria-label="Loading" className="sr-only" />;
 }

@@ -10,7 +10,7 @@ import {
   type SavedSchedule,
 } from "@/lib/schedule-snapshot";
 import { getTodayInSportTimezone } from "@/lib/timezone";
-import { BrowsePending } from "../browse-progress";
+import { BlankNavigation, BrowsePending } from "../browse-progress";
 import SessionScreen from "./session-screen";
 import { sessionSummary } from "@/lib/session-summary";
 import { SessionCardGrid } from "./session-card";
@@ -155,14 +155,15 @@ export function StoredSchedule({
   const routeParams = useSearchParams();
   const params =
     destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
-  if (!stored || (current && current.role !== stored.role)) return <BrowsePending />;
+  if (!stored || (current && current.role !== stored.role)) return <BlankNavigation />;
   const { sportLabel, organizers, role } = current ?? stored;
   const cards = visibleCards(stored, sport, current ?? stored);
   const requested =
     params.get("tab") ??
     cards.find(({ session }) => session.id === params.get("session"))?.tab.value;
   const { filters, active } = scheduleFilters(current ?? stored, cards, requested);
-  if (!active) return <BrowsePending />;
+  if (!active || !filters.some(({ value, rows }) => value === active && rows.length > 0))
+    return <BlankNavigation />;
   const options = filters.map(({ value, label, rows }) => ({
     value,
     label,

@@ -1,22 +1,8 @@
-import { RouteLink as Link } from "@/components/sports/route-navigation";
-import Image from "next/image";
 import { CHANGELOG } from "@/config/changelog";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function ChangelogPage() {
   return (
-    <div className="max-w-2xl mx-auto mb-12 space-y-8 pt-4">
-      <div className="flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <Image src="/favicon.ico" alt="NTCBC" width={18} height={18} className="rounded-sm" />
-          NTCBC Signups
-        </Link>
-        <ThemeToggle />
-      </div>
-
+    <div className="max-w-2xl mx-auto mb-12 space-y-8">
       <div>
         <h1 className="text-3xl font-bold text-foreground">What&apos;s New</h1>
         <p className="text-sm text-muted-foreground mt-1">
