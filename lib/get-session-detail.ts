@@ -9,10 +9,13 @@ import {
 import { sessionPageState, type SessionDetail } from "./session-detail-cache";
 import type { SessionSummary } from "./session-summary";
 import type { SportSession } from "./supabase/types";
+import { displayName } from "./format";
 import { isSessionDayAfterStart } from "./timezone";
 
 export async function getSessionDetail(
-  session: SportSession,
+  session: SportSession & {
+    facilitator?: { full_name: string | null; email: string | null } | null;
+  },
   summary: SessionSummary,
   currentUserId: string | null,
   userRole: Role,
@@ -45,6 +48,7 @@ export async function getSessionDetail(
       admin,
       facilitator,
       facilitatorId: admin ? session.facilitator_id : undefined,
+      facilitatorName: admin && session.facilitator ? displayName(session.facilitator) : undefined,
       notes: session.notes,
       cancellationReason: session.status_notes,
       signupRole: tab.permissions.signup,

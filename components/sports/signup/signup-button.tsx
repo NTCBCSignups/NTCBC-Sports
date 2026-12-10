@@ -25,7 +25,7 @@ import type { SignupStatus } from "@/lib/supabase/types";
 import type { SignupConfirmationDialog } from "@/config/config-resolver";
 import { feedback, toastClasses } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { useForgetSessionDetail } from "@/components/sports/session/session-preview";
+import { useSessionDetailCache } from "@/components/sports/session/session-preview";
 
 type ActiveSignupStatus = SignupPlacement["status"];
 
@@ -67,7 +67,7 @@ export default function SignupButton({
   buttonClassName,
 }: SignupButtonProps) {
   const router = useRouter();
-  const forgetDetail = useForgetSessionDetail();
+  const cache = useSessionDetailCache();
   const [pending, setPending] = useState(false);
   const [localStatus, setLocalStatus] = useState(userSignupStatus);
   const [error, setError] = useState<string | null>(null);
@@ -89,13 +89,12 @@ export default function SignupButton({
   const handleSignup = async () => {
     setPending(true);
     setError(null);
-    // The action response can render and save the new roster before this await resumes.
-    forgetDetail(sessionId);
     const result = await signUpForSession(sessionId, signupConfirmationDialog?.message);
     if ("error" in result) {
       reportError(result.error);
     } else {
       setLocalStatus(result.status);
+      cache?.recordSignup(sessionId, result.status);
       toast(signupMessage(result), {
         className: signupToastClassByStatus[result.status],
       });
@@ -124,7 +123,7 @@ export default function SignupButton({
     if ("error" in result) {
       reportError(result.error);
     } else {
-      forgetDetail(sessionId);
+      cache?.recordSignup(sessionId, "cancelled");
       setLocalStatus("cancelled");
       toast("Response removed.");
       router.refresh();
@@ -139,7 +138,7 @@ export default function SignupButton({
     if ("error" in result) {
       reportError(result.error);
     } else {
-      forgetDetail(sessionId);
+      cache?.recordSignup(sessionId, "declined");
       setLocalStatus("declined");
       toast("Marked as unable to join.");
       router.refresh();

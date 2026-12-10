@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export default function AdminButton({ sport }: { sport: string }) {
   return (
     <Button asChild variant="outline" size="sm">
-      <Link href={`/${sport}/admin`}>
+      <Link href={`/${sport}/admin`} aria-label="Admin">
         <Settings className="h-4 w-4" />
       </Link>
     </Button>

@@ -14,8 +14,9 @@ import {
 } from "react";
 import { BlankNavigation } from "./browse-progress";
 import SportCatalog from "./public-sport-catalog";
-import { SessionPreviewProvider } from "./session/session-preview";
-import { StoredSchedule } from "./session/stored-schedule";
+import ChangelogPage from "./changelog-page";
+import { ReloadSessionSummary, SessionPreviewProvider } from "./session/session-preview";
+import { StoredSchedule, StoredSessionCard } from "./session/stored-schedule";
 import { scheduleKey } from "@/lib/schedule-snapshot";
 
 const NavigateContext = createContext<((url: URL) => void) | null>(null);
@@ -43,6 +44,7 @@ export function RouteNavigation({
   );
   const preview = pending ? destination : null;
   const sport = preview && /^\/([^/]+)\/?$/.exec(preview.pathname)?.[1];
+  const session = preview && /^\/([^/]+)\/session\/([^/]+)\/?$/.exec(preview.pathname);
   return (
     <NavigateContext.Provider value={navigate}>
       <PendingPath.Provider value={preview?.pathname ?? null}>
@@ -52,10 +54,24 @@ export function RouteNavigation({
         {preview &&
           (preview.pathname === "/" ? (
             <SportCatalog navigationPreview signedIn={!!viewer} />
-          ) : sport && sport !== "changelog" ? (
+          ) : preview.pathname === "/changelog" ? (
+            <ChangelogPage />
+          ) : session?.[1] && session[2] ? (
+            <SessionPreviewProvider
+              key={scheduleKey(session[1], viewer)}
+              sport={session[1]}
+              userId={viewer}
+            >
+              <ReloadSessionSummary
+                navigationPreview
+                id={session[2]}
+                fallback={<StoredSessionCard sport={session[1]} id={session[2]} userId={viewer} />}
+              />
+            </SessionPreviewProvider>
+          ) : sport ? (
             <SessionPreviewProvider key={scheduleKey(sport, viewer)} sport={sport} userId={viewer}>
               <StoredSchedule
-                storageKey={scheduleKey(sport, viewer)}
+                userId={viewer}
                 sport={sport}
                 destinationSearch={preview.search}
                 onSelectTab={(value) => {

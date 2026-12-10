@@ -169,9 +169,8 @@ export function ReconcileSessionAccess({ ids, role }: { ids: string[]; role: Rol
   return null;
 }
 
-export function useForgetSessionDetail() {
-  const details = useContext(DetailsContext);
-  return (id: string) => details?.forget(id);
+export function useSessionDetailCache() {
+  return useContext(DetailsContext);
 }
 
 export function useSelectSessionPreview() {
@@ -193,10 +192,12 @@ export function ReloadSessionSummary({
   id,
   role,
   fallback,
+  navigationPreview = false,
 }: {
   id: string;
   role?: Role;
   fallback?: ReactNode;
+  navigationPreview?: boolean;
 }) {
   const detail = useRestoredDetail(id, role);
   const content =
@@ -205,7 +206,7 @@ export function ReloadSessionSummary({
     ) : (
       (fallback ?? <BrowsePending />)
     );
-  return <SessionFrame id={id}>{content}</SessionFrame>;
+  return navigationPreview ? content : <SessionFrame id={id}>{content}</SessionFrame>;
 }
 
 // Suspense fallbacks and the live route publish to one layout-owned mount point.

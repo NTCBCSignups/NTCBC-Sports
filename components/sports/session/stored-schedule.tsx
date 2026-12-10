@@ -3,20 +3,13 @@
 import { useLayoutEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AccessLevel, Role } from "@/config/config-resolver";
-import {
-  savedSchedule,
-  scheduleFilters,
-  scheduleKey,
-  type SavedSchedule,
-} from "@/lib/schedule-snapshot";
+import { savedSchedule, scheduleKey, type SavedSchedule } from "@/lib/schedule-snapshot";
 import { getTodayInSportTimezone } from "@/lib/timezone";
 import { BlankNavigation, BrowsePending } from "../browse-progress";
 import SessionScreen from "./session-screen";
 import { sessionSummary } from "@/lib/session-summary";
-import { SessionCardGrid } from "./session-card";
-import SessionFilter from "./session-filter";
+import SchedulePageView from "./schedule-page-view";
 import { emptySignupPreview } from "../signup/signup-summary-header";
-import SportPageShell from "../sport-page-shell";
 
 export function StoredSignupCounts({
   storageKey,
@@ -139,66 +132,34 @@ export function StoredSessionCard({
 }
 
 export function StoredSchedule({
-  storageKey,
   sport,
-  current,
+  userId,
   destinationSearch,
   onSelectTab,
 }: {
-  storageKey: string;
   sport: string;
-  current?: Omit<SavedSchedule, "cards" | "expiresAt">;
+  userId: string | null;
   destinationSearch?: string;
   onSelectTab?: (value: string) => void;
 }) {
-  const stored = useStoredSchedule(storageKey);
+  const stored = useStoredSchedule(scheduleKey(sport, userId));
   const routeParams = useSearchParams();
   const params =
     destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
-  if (!stored || (current && current.role !== stored.role)) return <BlankNavigation />;
-  const { sportLabel, organizers, role } = current ?? stored;
-  const cards = visibleCards(stored, sport, current ?? stored);
-  const requested =
-    params.get("tab") ??
-    cards.find(({ session }) => session.id === params.get("session"))?.tab.value;
-  const { filters, active } = scheduleFilters(current ?? stored, cards, requested);
-  if (!active || !filters.some(({ value, rows }) => value === active && rows.length > 0))
-    return <BlankNavigation />;
-  const options = filters.map(({ value, label, rows }) => ({
-    value,
-    label,
-    content: (
-      <SessionCardGrid
-        cards={rows}
-        sportLabel={sportLabel}
-        organizers={organizers}
-        highlight={params.get("highlight")}
-        returnTab={value}
-        userRole={role}
-      />
-    ),
-  }));
-  const schedule = (
-    <div aria-busy="true" inert={!current && destinationSearch === undefined}>
-      {!current && destinationSearch === undefined && (
-        <h1 className="text-4xl font-bold">{sportLabel}</h1>
-      )}
+  if (!stored || stored.userId !== userId) return <BlankNavigation />;
+  return (
+    <>
       <BrowsePending />
-      <SessionFilter
-        onSelectTab={onSelectTab}
-        restoreScroll={destinationSearch === undefined}
+      <SchedulePageView
         sport={sport}
-        defaultValue={active}
-        options={options}
-        scrollTo={params.get("session") ?? undefined}
+        snapshot={stored}
+        query={{
+          tab: params.get("tab") ?? undefined,
+          session: params.get("session") ?? undefined,
+          highlight: params.get("highlight") ?? undefined,
+        }}
+        onSelectTab={onSelectTab}
       />
-    </div>
-  );
-  return destinationSearch === undefined ? (
-    schedule
-  ) : (
-    <SportPageShell title={sportLabel} description={stored.description}>
-      {schedule}
-    </SportPageShell>
+    </>
   );
 }

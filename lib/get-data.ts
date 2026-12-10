@@ -77,7 +77,12 @@ export async function getSessionsWithClient(
 /** Single session by ID. */
 export async function getSession(sessionId: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("sessions").select("*").eq("id", sessionId).single();
+  const { data, error } = await supabase
+    .from("sessions")
+    .select("*, facilitator:profiles!sessions_facilitator_id_fkey(full_name,email)")
+    .eq("id", sessionId)
+    .maybeSingle<SportSession & { facilitator: Pick<Profile, "full_name" | "email"> | null }>();
+  if (error) throw new Error("Could not load session", { cause: error });
 
   return data;
 }

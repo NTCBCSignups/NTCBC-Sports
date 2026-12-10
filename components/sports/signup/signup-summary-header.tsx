@@ -2,9 +2,9 @@ import { colors } from "@/lib/styles";
 import type { ScheduleCard } from "@/lib/schedule-snapshot";
 
 export function emptySignupPreview(
-  card: Pick<ScheduleCard, "signup_count" | "showsAttendance" | "player_cap">,
+  card: Pick<ScheduleCard, "signup_count" | "showsAttendance" | "player_cap" | "countStale">,
 ) {
-  return card.signup_count === 0 && card.showsAttendance ? (
+  return !card.countStale && card.signup_count === 0 && card.showsAttendance ? (
     <div aria-busy="true" className="overflow-hidden rounded-lg border bg-card">
       <SignupSummaryHeader confirmedCount={0} waitlistedCount={0} playerCap={card.player_cap} />
     </div>

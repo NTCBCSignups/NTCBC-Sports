@@ -9,8 +9,9 @@ body is visually blank until content arrives; loading is announced to screen rea
 The logo, site name, theme control and account menu live in the root layout,
 outside the replaceable body. Navigation keeps them mounted rather than rebuilding
 them from a second cache of account data.
-A schedule snapshot with no visible cards for the selected tab does not render
-just its heading and filters. The live page supplies the actual empty state.
+Saved and live schedules use the same renderer for the action row, important notes
+and waiver, access notices, tabs, cards, and explicit empty states. A cache miss
+does not fabricate an empty schedule. The changelog uses bundled public entries.
 This does not enable offline reloads or cache private pages for offline use.
 
 Home, sport schedules and session details can restore saved browsing data on
@@ -54,7 +55,10 @@ the revision the editor started from. Older snapshots or databases without a
 revision can still display the page, but cannot save an edit. A stale save is rejected with instructions
 to reload rather than overwrite someone else's changes. Signup checks the live
 window, cancellation status and capacity together in the database transaction.
-Confirmed signup changes and known access changes invalidate affected entries.
+After a confirmed signup change, only the affected card's status changes; its count
+is withheld until a live read rather than guessed. A rejected signup keeps the
+existing previews. Calendar export preferences are scoped to the viewer and sport;
+the calendar feed and all mutations remain live.
 Signing out removes saved browsing data; anonymous session **details** stay in memory only.
 During browsing, a small spinner next to **NTCBC Signups** indicates pending data
 without putting loading text in the content. The public catalog has a five-minute
@@ -68,10 +72,9 @@ Session attendance has zero restore stale time: the saved roster is a preview,
 not a reason to skip the live read. On a document reload the session request
 already fetches attendance; restoring a frozen browser page triggers a background
 refresh instead. None of these windows grant access or change capacity.
-Schedule previews persist only card fields, counts and the viewer's own signup
-badges, keyed by sport and account (or guest). A warm reload paints the viewer's
-last-seen cards read-only on hydration, before fetching configuration or roles.
-Current tab permissions govern the interactive preview. Both omit dates before
+Schedule previews persist their display model, keyed by sport and account (or
+guest). A warm reload paints the viewer's last-seen schedule on hydration while
+live access and data are checked. Saved and live schedules omit dates before
 today in Toronto. A snapshot expires exactly when its next scheduled signup opens;
 an open schedule rechecks then, even if the opening is on another tab of the schedule.
 A signup invalidates

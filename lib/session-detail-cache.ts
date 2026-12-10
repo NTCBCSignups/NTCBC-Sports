@@ -3,7 +3,8 @@ import { Role } from "@/config/config-interfaces";
 import type SessionViewSection from "@/components/sports/session/session-view-section";
 import type { ComponentProps } from "react";
 import type { SignupStatus } from "./supabase/types";
-import { forgetStoredSchedule, SESSION_DETAIL_PREFIX } from "./sport-storage";
+import { SESSION_DETAIL_PREFIX } from "./sport-storage";
+import { updateScheduleSignup } from "./schedule-snapshot";
 import { getTodayInSportTimezone } from "./timezone";
 import { sessionSummarySchema, type SessionSummary } from "./session-summary";
 
@@ -182,9 +183,12 @@ export function createSessionDetailCache(sport: string, userId: string | null) {
       const allowed = new Set(ids.map((id) => `${role}:${id}`));
       prune((key) => !allowed.has(key));
     },
-    forget(id: string) {
-      forgetStoredSchedule(sport, userId);
-      prune((key) => key.slice(key.indexOf(":") + 1) === id);
+    recordSignup(id: string, status: SignupStatus) {
+      // The action's refreshed roster may already have arrived before its result.
+      if (cache.lastSeen(id)?.signupStatus !== status) {
+        prune((key) => key.slice(key.indexOf(":") + 1) === id);
+      }
+      updateScheduleSignup(sport, userId, id, status);
     },
   };
   return cache;

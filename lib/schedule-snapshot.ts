@@ -32,6 +32,7 @@ const scheduleCard = z.object({
   signup_open: z.string(),
   signup_close: z.string(),
   signup_count: z.number(),
+  countStale: z.boolean().optional(),
   showsAttendance: z.boolean().optional(),
   signupStatus: z.enum(["confirmed", "waitlisted", "declined", "cancelled"]).nullable(),
 });
@@ -49,11 +50,15 @@ const metadata = z.object({
   sportLabel: z.string(),
   description: z.string().optional(),
   organizers: z.string().optional(),
+  notes: z.array(z.string()).optional(),
+  waiverLink: z.string().optional(),
   tabs: z.array(tab),
   defaultTab: z.string().optional(),
   role: z.enum(Role),
 });
 export const savedSchedule = metadata.extend({
+  userId: z.string().nullable(),
+  requestStatus: z.enum(["approved", "pending", "rejected"]).nullable(),
   cards: scheduleSnapshot,
   expiresAt: z.number().nullable(),
 });
@@ -86,6 +91,8 @@ export function scheduleMetadata(config: ResolvedSportConfig, role: Role) {
     sportLabel: `${config.emoji} ${config.name}`,
     description: config.description,
     organizers: config.organizers,
+    notes: config.notes,
+    waiverLink: config.waiverLink,
     tabs: config.tabs,
     defaultTab: config.defaultTab,
     role,
@@ -102,5 +109,26 @@ export function nextSignupOpening(cards: ScheduleCard[], fetchedAt: number) {
 }
 
 export function scheduleKey(sport: string, userId: string | null) {
-  return scheduleScopePrefix(sport, userId) + "latest";
+  return scheduleScopePrefix(sport, userId) + "page:v2";
+}
+
+export function updateScheduleSignup(
+  sport: string,
+  userId: string | null,
+  id: string,
+  status: ScheduleCard["signupStatus"],
+) {
+  const key = scheduleKey(sport, userId);
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const snapshot = savedSchedule.parse(JSON.parse(raw));
+    const card = snapshot.cards.find((card) => card.id === id);
+    if (snapshot.userId !== userId || !card || card.signupStatus === status) return;
+    card.signupStatus = status;
+    card.countStale = true;
+    localStorage.setItem(key, JSON.stringify(snapshot));
+  } catch (error) {
+    console.warn("Could not update saved schedule signup", error);
+  }
 }

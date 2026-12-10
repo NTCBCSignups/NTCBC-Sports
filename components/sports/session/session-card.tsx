@@ -177,7 +177,7 @@ export default function SessionCard({
           <MapPin className="h-4 w-4 shrink-0" />
           <span>{session.location_name}</span>
         </div>
-        {canSignup && (
+        {canSignup && !session.countStale && (
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 shrink-0" />
             <span>

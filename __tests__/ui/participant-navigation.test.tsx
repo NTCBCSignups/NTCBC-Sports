@@ -253,7 +253,7 @@ it.each([
   ["viewer", "practice", false],
   ["another-account", "game", false],
 ] as const)(
-  "only paints the %s's schedule when tab %s has cached cards",
+  "restores the %s's complete schedule for tab %s, including its empty state",
   async (viewer, tab, hasCards) => {
     vi.setSystemTime(new Date("2026-07-18T12:00Z"));
     const game = { ...practice, value: "game", label: "Game" };
@@ -263,7 +263,11 @@ it.each([
         storageKey={storageKey}
         snapshot={{
           sportLabel: "Saved volleyball",
-          role: Role.user,
+          notes: ["Bring shoes"],
+          waiverLink: "https://example.org/waiver",
+          userId: "viewer",
+          requestStatus: null,
+          role: Role.admin,
           tabs: [practice, game],
           cards: [practiceCard({ session_type: "game", title: "Cached match" })],
           expiresAt: null,
@@ -292,6 +296,18 @@ it.each([
       expect(screen.getByText("Cached match")).toBeTruthy();
       expect(screen.getByText("Cached match").closest("[inert]")).toBeNull();
       expect(screen.queryByRole("heading", { name: "Volleyball schedule" })).toBeNull();
+    } else if (viewer === "viewer") {
+      expect(screen.getByText("No upcoming practice.")).toBeTruthy();
+      expect(screen.getByRole("link", { name: /My Stats/i })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Admin" }).getAttribute("href")).toBe(
+        "/volleyball/admin",
+      );
+      expect(screen.getByRole("button", { name: "Calendar Export" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /Important Notes/ }));
+      expect(screen.getByText("Bring shoes")).toBeTruthy();
+      expect(screen.getByRole("link", { name: /waiver/i }).getAttribute("href")).toBe(
+        "https://example.org/waiver",
+      );
     } else {
       expect(screen.queryByRole("heading")).toBeNull();
       expect(screen.queryByRole("tablist")).toBeNull();
@@ -340,16 +356,15 @@ it("restores only current, authorized schedule cards for the same viewer and dro
     role: Role.user,
     tabs: [practice, restricted],
   };
-  const snapshot = { ...current, cards, expiresAt: null };
+  const snapshot = { ...current, userId: "viewer", requestStatus: null, cards, expiresAt: null };
   render(<SaveSchedule storageKey={storageKey} snapshot={snapshot} />).unmount();
   expect(localStorage.getItem(storageKey)).not.toContain("alt_session_views");
-  const preview = (key: string) =>
-    render(<StoredSchedule storageKey={key} sport="volleyball" current={current} />);
-  const other = preview(scheduleKey("volleyball", "other"));
+  const preview = (userId: string) => render(<StoredSchedule userId={userId} sport="volleyball" />);
+  const other = preview("other");
   expect(screen.queryByText("Today's practice")).toBeNull();
   other.unmount();
-  const early = render(<StoredSchedule storageKey={storageKey} sport="volleyball" />);
-  expect(screen.getByText("Today's practice").closest("[inert]")).toBeTruthy();
+  const early = preview("viewer");
+  expect(screen.getByText("Today's practice").closest("[inert]")).toBeNull();
   expect(screen.queryByText("Loading...")).toBeNull();
   early.unmount();
   const detail = render(<StoredSessionCard sport="volleyball" id="1" userId="viewer" />);
@@ -377,7 +392,7 @@ it("restores only current, authorized schedule cards for the same viewer and dro
   partial.rerender(counts("4", Role.anon));
   expect(screen.queryByText("Waitlist")).toBeNull();
   partial.unmount();
-  const own = preview(storageKey);
+  const own = preview("viewer");
   fireEvent.click(screen.getByRole("tab", { name: "All" }));
   expect(screen.getByRole("link", { name: "View Today's practice details" })).toBeTruthy();
   expect(screen.getByText("7 / 10")).toBeTruthy();
@@ -385,7 +400,7 @@ it("restores only current, authorized schedule cards for the same viewer and dro
   expect(screen.queryByText("Restricted")).toBeNull();
   own.unmount();
   purgeSportStorage();
-  preview(storageKey);
+  preview("viewer");
   expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   expect(screen.queryByText("Loading...")).toBeNull();
 });
@@ -398,14 +413,22 @@ it("refreshes once when signup opens and refuses to restore the pre-opening snap
   const cards = [practiceCard({ signup_open: opens })];
   const expiresAt = nextSignupOpening(cards, before);
   const storageKey = scheduleKey("volleyball", "viewer");
-  const snapshot = { cards, expiresAt, sportLabel: "Volleyball", role: Role.user, tabs: [] };
+  const snapshot = {
+    cards,
+    expiresAt,
+    sportLabel: "Volleyball",
+    userId: "viewer",
+    requestStatus: null,
+    role: Role.user,
+    tabs: [],
+  };
   const live = render(<SaveSchedule storageKey={storageKey} snapshot={snapshot} />);
   act(() => vi.advanceTimersByTime(999));
   expect(router.refresh).not.toHaveBeenCalled();
   act(() => vi.advanceTimersByTime(1));
   expect(router.refresh).toHaveBeenCalledTimes(1);
   live.unmount();
-  render(<StoredSchedule storageKey={storageKey} sport="volleyball" />);
+  render(<StoredSchedule userId="viewer" sport="volleyball" />);
   expect(localStorage.getItem(storageKey)).toBeNull();
   expect(nextSignupOpening(cards, Date.now())).toBeNull();
 });
@@ -587,7 +610,8 @@ it("submits from the cached session before the live page arrives and honors the 
     isSessionAdmin: true,
     signupStatus: null,
   });
-  createSessionDetailCache("basketball", "viewer").save(detail);
+  const cache = createSessionDetailCache("basketball", "viewer");
+  cache.save(detail);
   const view = render(renderView(<ReloadSessionSummary id="selected" fallback={null} />));
   for (const name of ["Sign up", "Unable to join", "Edit", "Cancel"]) {
     expect(screen.getByRole("button", { name }).closest("[inert],fieldset[disabled]")).toBeNull();
@@ -596,6 +620,7 @@ it("submits from the cached session before the live page arrives and honors the 
   fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
   expect(signUpForSession).toHaveBeenCalledWith("selected", undefined);
   expect(await screen.findByText("Sign-ups closed")).toBeTruthy();
+  expect(cache.get("selected", Role.admin)?.signupStatus).toBeNull();
   expect(screen.getAllByText("Coach").length).toBeGreaterThan(0);
   expect(screen.getByText("Bring shoes")).toBeTruthy();
   vi.mocked(getFacilitatorOptions).mockResolvedValueOnce({ users: [] });
@@ -777,6 +802,23 @@ it("keeps the refreshed roster when a signup returns waitlisted despite an open 
       }),
   );
   const detail = sessionDetail({ signupStatus: null, playerCap: 1 });
+  const key = scheduleKey(detail.sport, "viewer");
+  const other = practiceCard({ id: "other", sport: detail.sport, signup_count: 7 });
+  const selected = practiceCard({ id: "selected", sport: detail.sport, showsAttendance: true });
+  render(
+    <SaveSchedule
+      storageKey={key}
+      snapshot={{
+        sportLabel: "Basketball",
+        userId: "viewer",
+        role: Role.user,
+        requestStatus: null,
+        tabs: [practice],
+        cards: [other, selected],
+        expiresAt: null,
+      }}
+    />,
+  ).unmount();
   const button = <SignupButton sessionId="selected" isEligible isOpen userSignupStatus={null} />;
   const { rerender } = render(
     renderView(
@@ -815,6 +857,10 @@ it("keeps the refreshed roster when a signup returns waitlisted despite an open 
     finish({ success: true, status: "waitlisted", position: 1, playerCap: null }),
   );
   expect(screen.getByText("on the waitlist")).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem(key)!).cards).toEqual([
+    other,
+    { ...selected, signupStatus: "waitlisted", countStale: true },
+  ]);
   rerender(renderView(<ReloadSessionSummary id="selected" role={Role.user} />));
   expect(screen.getByText("Roster capacity: 1")).toBeTruthy();
   expect(screen.getByText("2 attendees")).toBeTruthy();
