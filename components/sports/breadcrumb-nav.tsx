@@ -1,7 +1,7 @@
 import { RouteLink as Link } from "@/components/sports/route-navigation";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { ScheduleReturnLink } from "./session/visited-schedule";
+import NextLink from "next/link";
 
 /**
  * Hierarchical breadcrumb navigation.
@@ -45,7 +45,7 @@ export default function BreadcrumbNav({ items, current, actions }: BreadcrumbNav
         <ol className="flex items-center gap-1 min-w-0 flex-wrap">
           {/* On mobile: show only the last ancestor + current (NNGroup guideline #11) */}
           {items.map((item, index) => {
-            const AncestorLink = item.schedule ? ScheduleReturnLink : Link;
+            const AncestorLink = item.schedule ? NextLink : Link;
             return (
               <li
                 key={item.href}
@@ -57,6 +57,7 @@ export default function BreadcrumbNav({ items, current, actions }: BreadcrumbNav
               >
                 <AncestorLink
                   href={item.href}
+                  prefetch={item.schedule ? true : undefined}
                   className="text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
                 >
                   {item.label}

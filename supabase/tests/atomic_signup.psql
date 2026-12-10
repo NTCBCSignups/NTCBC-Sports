@@ -1,0 +1,103 @@
+-- Run with psql -X -f on a disposable, migrated local Supabase database as a
+-- superuser (supabase_admin in the stock image) with local socket access.
+-- Fixtures are committed so a second real backend can see them.
+\set ON_ERROR_STOP on
+create extension if not exists dblink with schema extensions;
+select gen_random_uuid() as session, gen_random_uuid() as alice, gen_random_uuid() as bob \gset
+insert into auth.users (id) values (:'alice'), (:'bob');
+insert into public.sessions (id, sport, session_type, date, time_start, time_end,
+                             location_name, location_address, signup_open, signup_close, player_cap)
+values (:'session', 'test', 'test', current_date, '10:00', '11:00', 'test', 'test',
+        now() - interval '1 day', now() + interval '1 day', 1);
+
+create function pg_temp.expect(actual text, expected text) returns void language plpgsql as $$
+begin
+  if actual is distinct from expected then
+    raise exception 'Expected %, got %', expected, actual;
+  end if;
+end;
+$$;
+create function pg_temp.rejection(s uuid, u uuid, existing uuid default null)
+returns text language plpgsql as $$
+begin
+  perform public.atomic_signup(s, u, existing);
+  return 'unexpected success';
+exception when raise_exception then
+  return sqlerrm;
+end;
+$$;
+
+-- Wait for a real lock dependency, not an arbitrary sleep or startup delay.
+create function pg_temp.await_blocked(pid integer) returns void language plpgsql as $$
+declare
+  deadline timestamptz := clock_timestamp() + interval '5 seconds';
+begin
+  while not pg_backend_pid() = any(pg_blocking_pids(pid)) loop
+    if clock_timestamp() >= deadline then
+      raise exception 'Signup did not wait for the other transaction';
+    end if;
+    perform pg_sleep(0.01);
+  end loop;
+end;
+$$;
+select extensions.dblink_connect('signup', format('host=/var/run/postgresql port=%s dbname=%L',
+                                                  current_setting('port'), current_database()));
+select pid from extensions.dblink('signup', 'select pg_backend_pid()') as t(pid integer) \gset
+select extensions.dblink_exec('signup', format('set request.jwt.claim.sub = %L', :'bob'));
+select extensions.dblink_exec('signup', 'set role authenticated');
+select format('select public.atomic_signup(%L,%L)', :'session', :'bob') as bob_signup \gset
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'alice', true);
+select pg_temp.expect(public.atomic_signup(:'session', :'alice'), 'confirmed');
+reset role;
+select extensions.dblink_send_query('signup', :'bob_signup');
+select pg_temp.await_blocked(:pid);
+commit;
+select pg_temp.expect((select status from extensions.dblink_get_result('signup') as t(status text)), 'waitlisted');
+select * from extensions.dblink_get_result('signup') as t(status text);
+
+delete from public.signups where user_id = :'bob';
+begin;
+update public.sessions set status = 'cancelled' where id = :'session';
+select extensions.dblink_send_query('signup', :'bob_signup');
+select pg_temp.await_blocked(:pid);
+commit;
+select * from extensions.dblink_get_result('signup', false) as t(status text);
+select pg_temp.expect((extensions.dblink_error_message('signup') like '%Session is cancelled%')::text, 'true');
+select * from extensions.dblink_get_result('signup') as t(status text);
+select pg_temp.expect(count(*)::text, '0') from public.signups where user_id = :'bob';
+
+begin;
+update public.sessions set status = 'active', player_cap = 2 where id = :'session';
+select extensions.dblink_send_query('signup', :'bob_signup');
+select pg_temp.await_blocked(:pid);
+commit;
+select pg_temp.expect((select status from extensions.dblink_get_result('signup') as t(status text)), 'confirmed');
+select * from extensions.dblink_get_result('signup') as t(status text);
+select extensions.dblink_disconnect('signup');
+delete from public.signups where user_id = :'bob';
+
+update public.signups set status = 'declined' where user_id = :'alice' returning id as existing \gset
+update public.sessions set signup_open = now() + interval '1 hour' where id = :'session';
+select pg_temp.expect(pg_temp.rejection(:'session', :'alice', :'existing'), 'Sign-ups closed');
+begin;
+-- Transaction time is before close; wall clock is deliberately past it.
+update public.sessions set signup_open = now() - interval '1 day', signup_close = now() + interval '50 ms'
+where id = :'session';
+select pg_sleep(0.06);
+select pg_temp.expect(pg_temp.rejection(:'session', :'alice', :'existing'), 'Sign-ups closed');
+commit;
+select pg_temp.expect(status, 'declined') from public.signups where id = :'existing';
+update public.sessions set player_cap = null, signup_close = now() + interval '1 day' where id = :'session';
+select pg_temp.expect(pg_temp.rejection(:'session', :'bob', :'existing'), 'Signup not found for this session and user');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'alice', true);
+select pg_temp.expect(public.atomic_signup(:'session', :'alice', :'existing'), 'confirmed');
+commit;
+select pg_temp.expect(public.atomic_signup(:'session', :'bob'), 'confirmed');
+
+delete from public.sessions where id = :'session';
+delete from auth.users where id in (:'alice', :'bob');

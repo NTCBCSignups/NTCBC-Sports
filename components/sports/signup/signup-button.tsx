@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Lock } from "lucide-react";
@@ -73,20 +73,32 @@ export default function SignupButton({
   const [error, setError] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showRejectedMessage, setShowRejectedMessage] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  function reportError(message: string) {
+    if (mounted.current) setError(message);
+    else toast.error(message);
+  }
 
   const handleSignup = async () => {
     setPending(true);
     setError(null);
-    const result = await signUpForSession(sessionId);
+    // The action response can render and save the new roster before this await resumes.
+    forgetDetail(sessionId);
+    const result = await signUpForSession(sessionId, signupConfirmationDialog?.message);
     if ("error" in result) {
-      setError(result.error);
+      reportError(result.error);
     } else {
-      forgetDetail(sessionId);
       setLocalStatus(result.status);
       toast(signupMessage(result), {
         className: signupToastClassByStatus[result.status],
       });
-      router.refresh();
     }
     setPending(false);
   };
@@ -110,7 +122,7 @@ export default function SignupButton({
     setError(null);
     const result = await cancelSignup(sessionId);
     if ("error" in result) {
-      setError(result.error);
+      reportError(result.error);
     } else {
       forgetDetail(sessionId);
       setLocalStatus("cancelled");
@@ -125,7 +137,7 @@ export default function SignupButton({
     setError(null);
     const result = await declineSession(sessionId);
     if ("error" in result) {
-      setError(result.error);
+      reportError(result.error);
     } else {
       forgetDetail(sessionId);
       setLocalStatus("declined");

@@ -1,37 +1,33 @@
 import Image from "next/image";
-import NavigationBoundary from "@/components/sports/navigation-boundary";
-import { getResolvedSportsConfigBySport } from "@/lib/get-sport-config";
-import { publicSportSummary } from "@/lib/public-sport-catalog";
+import { getPublicCatalog } from "@/lib/get-sport-config";
 import SportCatalog from "@/components/sports/public-sport-catalog";
+import { BrowseBrand } from "@/components/sports/browse-progress";
+import ParticipantFreshness from "@/components/sports/participant-freshness";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ChangelogWidget } from "@/components/sports/changelog-widget";
 import AuthButton from "@/components/sports/auth-button";
 import { getUser } from "@/lib/supabase/user";
 import { CHANGELOG } from "@/config/changelog";
 
-export const unstable_dynamicStaleTime = 30;
+export const unstable_dynamicStaleTime = 300;
 
-async function CurrentCatalog({ signedIn }: { signedIn: boolean }) {
-  let sports: Awaited<ReturnType<typeof getResolvedSportsConfigBySport>>;
+async function loadCatalog() {
   try {
-    sports = await getResolvedSportsConfigBySport();
+    return await getPublicCatalog();
   } catch (error) {
     console.error("Unable to refresh public sport catalog", error);
-    return <SportCatalog refreshFailed signedIn={signedIn} />;
+    return undefined;
   }
-  return (
-    <SportCatalog signedIn={signedIn} current={Object.values(sports).map(publicSportSummary)} />
-  );
 }
 
 export default async function Home() {
-  const user = await getUser();
+  const [user, catalog] = await Promise.all([getUser(), loadCatalog()]);
   return (
     <div className="max-w-4xl mx-auto mb-12 space-y-8 pt-4">
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-4xl font-bold text-foreground flex items-center gap-3">
           <Image src="/favicon.ico" alt="NTCBC" width={36} height={36} className="rounded-sm" />
-          NTCBC Signups
+          <BrowseBrand />
         </h1>
         <div className="flex items-center gap-2 self-end sm:self-auto">
           {user && (
@@ -46,9 +42,11 @@ export default async function Home() {
         activities build community and share the gospel. Everyone is welcome regardless of faith
         background or for sports - skill level. Come join us for great vibes and fellowship!
       </p>
-      <NavigationBoundary fallback={<SportCatalog signedIn={!!user} />}>
-        <CurrentCatalog signedIn={!!user} />
-      </NavigationBoundary>
+      <ParticipantFreshness
+        fetchedAt={Date.now()}
+        staleTimeMs={catalog ? unstable_dynamicStaleTime * 1000 : 30_000}
+      />
+      <SportCatalog signedIn={!!user} current={catalog} refreshFailed={!catalog} />
     </div>
   );
 }

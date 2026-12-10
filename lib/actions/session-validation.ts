@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const STALE_SESSION_EDIT =
+  "This session edit is out of date. Nothing was saved. Copy any changes you want to keep, reload the page, then reset the draft and reapply them.";
+
 // ── Helpers ─────────────────────────────────────────────────────
 
 /** Coerce empty / whitespace-only strings to `null` so Supabase clears the column on update. */

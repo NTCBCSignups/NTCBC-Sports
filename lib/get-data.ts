@@ -1,6 +1,9 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createPublicClient } from "@supabase/supabase-js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase/env";
 import { getTodayInSportTimezone } from "@/lib/timezone";
+import { showsAttendance } from "./schedule-snapshot";
 import { asProfile, asMinimalProfile } from "@/lib/supabase/join-guards";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -19,7 +22,7 @@ import type { SportConfigDbRow, SportConfigPayload } from "@/config/config-resol
 /** Upcoming sessions with signup counts for a sport page. */
 export async function getUpcomingSessions(sport: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("sessions")
     .select("*, signups(count)")
     .eq("sport", sport)
@@ -30,9 +33,11 @@ export async function getUpcomingSessions(sport: string) {
     .order("time_start", { ascending: true })
     .returns<(SportSession & { signups: [{ count: number }] })[]>();
 
-  return (data ?? []).map((s) => ({
+  if (error) throw new Error("Could not load upcoming sessions", { cause: error });
+  return data.map((s) => ({
     ...s,
     signup_count: s.signups[0]?.count ?? 0,
+    showsAttendance: s.signups[0]?.count != null && showsAttendance(s.alt_session_views),
   }));
 }
 
@@ -127,21 +132,24 @@ export async function getTeamMembers(sport: string) {
 export async function getSportUsers(sport: string) {
   const supabase = await createClient();
 
-  // Users with an explicit sport_role
-  const { data: roleData } = await supabase
-    .from("sport_roles")
-    .select("user_id, is_team_member, profiles!sport_roles_user_id_fkey(id, full_name, email)")
-    .eq("sport", sport);
+  const [roles, signups] = await Promise.all([
+    supabase
+      .from("sport_roles")
+      .select("user_id, is_team_member, profiles!sport_roles_user_id_fkey(id, full_name, email)")
+      .eq("sport", sport),
 
-  // Users who signed up for any session in this sport (may not have a sport_role)
-  const { data: signupData } = await supabase
-    .from("signups")
-    .select("user_id, profiles(id, full_name, email), sessions!inner(sport)")
-    .eq("sessions.sport", sport);
+    // Users who signed up for any session in this sport (may not have a sport_role)
+    supabase
+      .from("signups")
+      .select("user_id, profiles(id, full_name, email), sessions!inner(sport)")
+      .eq("sessions.sport", sport),
+  ]);
+  if (roles.error || signups.error)
+    throw new Error("Could not load facilitators", { cause: roles.error ?? signups.error });
 
   const userMap = new Map<string, { id: string; name: string; isTeamMember: boolean }>();
 
-  for (const r of roleData ?? []) {
+  for (const r of roles.data) {
     const p = asMinimalProfile(r.profiles);
     if (p) {
       userMap.set(p.id, {
@@ -152,7 +160,7 @@ export async function getSportUsers(sport: string) {
     }
   }
 
-  for (const s of signupData ?? []) {
+  for (const s of signups.data) {
     const p = asMinimalProfile(s.profiles);
     if (p && !userMap.has(p.id)) {
       userMap.set(p.id, {
@@ -283,14 +291,15 @@ export async function getUserSignupStatuses(
 ): Promise<Map<string, SignupStatus>> {
   if (sessionIds.length === 0) return new Map();
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("signups")
     .select("session_id, status")
     .eq("user_id", userId)
     .in("session_id", sessionIds)
     .neq("status", "cancelled");
 
-  return new Map((data ?? []).map((s) => [s.session_id, s.status as SignupStatus]));
+  if (error) throw new Error("Could not load schedule signup statuses", { cause: error });
+  return new Map(data.map((s) => [s.session_id, s.status as SignupStatus]));
 }
 
 /** Current user's signup status for a single session. */
@@ -355,9 +364,11 @@ export async function getSportConfigRow(sport: string): Promise<SportConfigDbRow
   return mapSportConfigRow(data);
 }
 
-/** All sport config rows. */
+/** Public catalog reads must never inherit the requesting viewer's credentials. */
 export async function getSportConfigRows(): Promise<SportConfigDbRow[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data, error } = await supabase
     .from("sport_configs")
     .select("id, emoji, name, type, description, config, updated_by, updated_at, created_at")

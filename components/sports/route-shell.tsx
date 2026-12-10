@@ -1,21 +1,19 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function RouteShell({ pathname, title }: { pathname: string; title?: string }) {
+export function RouteShell({ pathname }: { pathname: string }) {
   const [sport, section] = pathname.split("/").filter(Boolean);
   const grid = !sport || (!section && sport !== "changelog") || section === "stats";
-  const heading =
-    title ??
-    (!sport
-      ? "NTCBC Signups"
-      : sport === "changelog"
-        ? "What's New"
-        : section === "stats"
-          ? "Statistics"
-          : section === "session"
-            ? "Session details"
-            : section === "admin"
-              ? "Admin"
-              : `${sport.charAt(0).toUpperCase()}${sport.slice(1).replaceAll("-", " ")} schedule`);
+  const heading = !sport
+    ? "NTCBC Signups"
+    : sport === "changelog"
+      ? "What's New"
+      : section === "stats"
+        ? "Statistics"
+        : section === "session"
+          ? "Session details"
+          : section === "admin"
+            ? "Admin"
+            : `${sport.charAt(0).toUpperCase()}${sport.slice(1).replaceAll("-", " ")} schedule`;
   return (
     <section aria-busy="true" aria-label={heading} className="max-w-4xl mx-auto mb-12 space-y-6">
       <h1 className="text-4xl font-bold">{heading}</h1>

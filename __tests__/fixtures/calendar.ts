@@ -2,6 +2,7 @@ import { SESSION_STATUS, type SportSession } from "@/lib/supabase/types";
 
 export const BASE_CALENDAR_SESSION: SportSession = {
   id: "session-1",
+  revision: 1,
   sport: "softball",
   session_type: "umpiring",
   title: "Umpire Crew",

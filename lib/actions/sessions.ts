@@ -5,7 +5,17 @@ import { createClient } from "@/lib/supabase/server";
 import { requireSportAdmin, requireSessionAdminOrFacilitator } from "@/lib/supabase/user";
 import { getSessionPath } from "@/lib/session-route";
 import { SESSION_STATUS, type StoredViewInstance } from "@/lib/supabase/types";
-import { parseSessionInput, type CreateSessionInput } from "@/lib/actions/session-validation";
+import {
+  parseSessionInput,
+  STALE_SESSION_EDIT,
+  type CreateSessionInput,
+} from "@/lib/actions/session-validation";
+import { getSportUsers } from "@/lib/get-data";
+
+export async function getFacilitatorOptions(sport: string) {
+  const access = await requireSportAdmin(await createClient(), sport);
+  return access.success ? { users: await getSportUsers(sport) } : { error: access.error };
+}
 
 export type { CreateSessionInput } from "@/lib/actions/session-validation";
 
@@ -45,7 +55,11 @@ export async function updateSession(
   sport: string,
   sessionId: string,
   input: CreateSessionInput,
-): Promise<SessionActionResult> {
+  expectedRevision: number,
+): Promise<{ error: string } | { success: true; revision: number }> {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    return { error: STALE_SESSION_EDIT };
+  }
   const parsed = parseSessionInput(input);
   if (!parsed.success) return { error: parsed.error };
 
@@ -56,14 +70,22 @@ export async function updateSession(
   // Only admins can change facilitator_id
   const updateData = result.isAdmin ? parsed.data : { ...parsed.data, facilitator_id: undefined };
 
-  const { error } = await supabase.from("sessions").update(updateData).eq("id", sessionId);
+  const { data, error } = await supabase
+    .from("sessions")
+    .update(updateData)
+    .eq("id", sessionId)
+    .eq("sport", sport)
+    .eq("revision", expectedRevision)
+    .select("revision")
+    .maybeSingle();
 
   if (error) return { error: error.message };
+  if (!data) return { error: STALE_SESSION_EDIT };
 
   revalidatePath(`/${sport}`);
   revalidatePath(getSessionPath(sport, sessionId));
   revalidatePath(`/${sport}/admin`);
-  return { success: true };
+  return { success: true, revision: data.revision };
 }
 
 export async function deleteSession(

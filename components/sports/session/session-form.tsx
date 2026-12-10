@@ -20,7 +20,7 @@ import { ExternalLink, Pencil } from "lucide-react";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { FacilitatorSelect } from "./facilitator-select";
 import { createSession, updateSession } from "@/lib/actions/sessions";
-import { parseSessionInput } from "@/lib/actions/session-validation";
+import { parseSessionInput, STALE_SESSION_EDIT } from "@/lib/actions/session-validation";
 import { getSessionPath } from "@/lib/session-route";
 import { useConfigurator } from "@/components/ui/configurator";
 import type { SportSession } from "@/lib/supabase/types";
@@ -29,11 +29,21 @@ interface SessionTypeOption {
   value: string;
   label: string;
 }
+type EditableSession = Pick<SportSession, Exclude<keyof SessionFormState, "revision"> | "id"> & {
+  revision?: number;
+};
+
+function editBlockReason(session: EditableSession | undefined, revision: number | undefined) {
+  if (!session) return;
+  if (!session.revision)
+    return "This session has no revision. Apply the session revision migration, then reload before saving.";
+  if (revision !== session.revision) return STALE_SESSION_EDIT;
+}
 
 interface SessionFormProps {
   sport: string;
   sessionTabs: SessionTypeOption[];
-  session?: SportSession;
+  session?: EditableSession;
   sportUsers?: { id: string; name: string; isTeamMember: boolean }[];
   onSuccess?: () => void;
   formRef?: RefObject<HTMLFormElement | null>;
@@ -41,6 +51,8 @@ interface SessionFormProps {
 }
 
 export interface SessionFormState {
+  // Keep the original revision with the editable values, including restored drafts.
+  revision?: number;
   session_type: string;
   title: string;
   date: string;
@@ -80,10 +92,11 @@ function QuickFillButton({ label, onClick }: { label: string; onClick: () => voi
 }
 
 export function sessionToFormState(
-  session: SportSession | undefined,
+  session: EditableSession | undefined,
   defaultSessionType: string,
 ): SessionFormState {
   return {
+    revision: session?.revision,
     session_type: session?.session_type ?? defaultSessionType,
     title: session?.title ?? "",
     date: session?.date ?? "",
@@ -123,6 +136,7 @@ export default function SessionForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [createdSessionId, setCreatedSessionId] = useState<string | null>(null);
+  const staleDraft = editBlockReason(session, draft.revision);
 
   const handleField =
     (field: keyof SessionFormState) =>
@@ -147,6 +161,7 @@ export default function SessionForm({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (staleDraft || pending) return;
     setPending(true);
     setError(null);
     setCreatedSessionId(null);
@@ -184,13 +199,13 @@ export default function SessionForm({
     }
 
     if (isEdit) {
-      const result = await updateSession(sport, session.id, parsed.data);
+      const result = await updateSession(sport, session.id, parsed.data, draft.revision!);
       if ("error" in result) {
         setError(result.error);
         toast.error(result.error, { className: toastClasses.red });
       } else {
         toast.success("Session updated.", { className: toastClasses.green });
-        save();
+        save({ ...draft, revision: result.revision });
         onSuccess?.();
       }
     } else {
@@ -413,7 +428,11 @@ export default function SessionForm({
         />
       </div>
 
-      {error && <p className={feedback.error}>{error}</p>}
+      {(staleDraft || error) && (
+        <p role="alert" className={feedback.error}>
+          {staleDraft ?? error}
+        </p>
+      )}
       {!isEdit && createdSessionId && (
         <p className={feedback.success}>
           Session created.{" "}
@@ -426,7 +445,7 @@ export default function SessionForm({
 
       {/* Hide inline submit when parent controls submission via formRef */}
       {!externalFormRef && (
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || !!staleDraft}>
           {pending
             ? isEdit
               ? "Saving..."
@@ -443,15 +462,17 @@ export default function SessionForm({
 // ── Dialog wrapper ───────────────────────────────────────────────
 
 interface SessionFormDialogProps {
+  onOpen?: () => void;
   sport: string;
   sessionTabs: SessionTypeOption[];
   defaultTab?: string;
-  session?: SportSession;
+  session?: EditableSession;
   sportUsers?: { id: string; name: string; isTeamMember: boolean }[];
   trigger?: ReactNode;
 }
 
 export function SessionFormDialog({
+  onOpen,
   sport,
   sessionTabs,
   defaultTab,
@@ -464,13 +485,18 @@ export function SessionFormDialog({
   const isEdit = !!session;
   const defaultSessionType = session?.session_type ?? defaultTab ?? sessionTabs[0]?.value ?? "";
   const serverState = sessionToFormState(session, defaultSessionType);
+  const draftKey = isEdit ? `session-edit:${sport}:${session.id}` : `session-create:${sport}`;
 
   return (
     <FormDialog<SessionFormState>
-      draftKey={isEdit ? `session-edit:${sport}:${session.id}` : `session-create:${sport}`}
+      key={draftKey}
+      draftKey={draftKey}
       serverState={serverState}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) onOpen?.();
+      }}
       onSave={() => formRef.current?.requestSubmit()}
       showCloseButton
       className="sm:max-w-lg [&_form]:min-w-0 [&_form]:overflow-x-hidden [&_input]:min-w-0"
@@ -512,7 +538,7 @@ export function SessionFormDialog({
             </Button>
             <Button
               type="button"
-              disabled={!state.isDirty}
+              disabled={!state.isDirty || !!editBlockReason(session, state.draft.revision)}
               onClick={() => formRef.current?.requestSubmit()}
             >
               {isEdit ? "Save Changes" : "Create Session"}

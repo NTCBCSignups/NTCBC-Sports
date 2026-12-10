@@ -271,6 +271,9 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -346,4 +349,21 @@
   animation: petal-fall linear infinite;
   font-size: 1rem;
   opacity: 0;
+}
+/* A streamed fallback can signal activity before client hydration. */
+.browse-spinner {
+  display: none;
+}
+body:has([data-browse-pending]:not([hidden] *)) .browse-spinner {
+  display: block;
+}
+body:not(:has([data-browse-pending="immediate"]:not([hidden] *))) .browse-spinner {
+  animation:
+    var(--animate-spin),
+    reveal-spinner 0s 150ms backwards;
+}
+@keyframes reveal-spinner {
+  from {
+    visibility: hidden;
+  }
 }

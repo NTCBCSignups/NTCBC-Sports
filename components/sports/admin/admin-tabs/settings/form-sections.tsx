@@ -494,6 +494,7 @@ export function SessionTabsSection({
                 const firstTab = state.tabs[0]!;
                 const mockSession: SportSession & { signup_count: number } = {
                   id: "preview",
+                  revision: 1,
                   sport: state.id,
                   session_type: firstTab.value,
                   title: null,

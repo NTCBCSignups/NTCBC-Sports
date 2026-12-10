@@ -1,25 +1,14 @@
 import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
-import type { User } from "@supabase/supabase-js";
 import type { ReactNode } from "react";
 import type { ResolvedSportConfig } from "@/config/config-resolver";
 
 interface SportPageShellProps {
-  user: User | null;
-  sport: string;
   config: ResolvedSportConfig;
   actions?: ReactNode;
-  showDescription?: boolean;
   children: ReactNode;
 }
 
-export default function SportPageShell({
-  user: _user,
-  sport: _sport,
-  config,
-  actions,
-  showDescription = true,
-  children,
-}: SportPageShellProps) {
+export default function SportPageShell({ config, actions, children }: SportPageShellProps) {
   return (
     <div className="max-w-4xl mx-auto mb-12 space-y-6">
       <BreadcrumbNav
@@ -32,7 +21,7 @@ export default function SportPageShell({
         <h1 className="text-4xl font-bold text-foreground">
           {config.emoji} {config.name}
         </h1>
-        {showDescription && config.description && (
+        {config.description && (
           <p className="text-sm text-muted-foreground">{config.description}</p>
         )}
       </div>

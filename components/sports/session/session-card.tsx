@@ -1,10 +1,11 @@
 "use client";
 
 import ParticipantLink from "@/components/sports/participant-link";
-import { useSelectSessionPreview } from "./session-preview";
+import { useSelectSessionPreview, useWarmSessionDetails } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/sports/badges";
+import { emptySignupPreview } from "../signup/signup-summary-header";
 import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
 import CountdownTimer from "@/components/sports/session/countdown-timer";
 import { formatDate, formatTime } from "@/lib/format";
@@ -17,18 +18,47 @@ import { Role, type SessionTab } from "@/config/config-resolver";
 import { canView as checkCanView, canSignup as checkCanSignup } from "@/lib/tab-access";
 import { SESSION_STATUS } from "@/lib/supabase/types";
 import type { SignupStatus, SportSession } from "@/lib/supabase/types";
+import type { ScheduleCard } from "@/lib/schedule-snapshot";
 
 interface SessionCardProps {
-  session: SportSession & { signup_count: number };
+  session: Omit<ScheduleCard, "signupStatus">;
   tab: SessionTab;
   highlighted?: boolean;
   userSignupStatus?: SignupStatus | null;
   returnTab?: string;
   userRole?: Role;
   sportLabel?: string;
+  organizers?: string;
 }
 
-function getSignupStatus(session: SportSession): {
+export function SessionCardGrid({
+  cards,
+  highlight,
+  preload = false,
+  ...props
+}: Pick<SessionCardProps, "returnTab" | "sportLabel" | "organizers" | "userRole"> & {
+  cards: { session: ScheduleCard; tab: SessionTab }[];
+  highlight?: string | null;
+  preload?: boolean;
+}) {
+  useWarmSessionDetails(cards, preload ? props.userRole : undefined);
+  return (
+    <div className="grid gap-6 md:grid-cols-2">
+      {cards.map(({ session, tab }) => (
+        <SessionCard
+          key={session.id}
+          {...props}
+          session={session}
+          tab={tab}
+          highlighted={session.id === highlight}
+          userSignupStatus={session.signupStatus}
+        />
+      ))}
+    </div>
+  );
+}
+
+function getSignupStatus(session: Pick<SportSession, "status" | "signup_open" | "signup_close">): {
   label: string;
   variant: "default" | "secondary" | "outline" | "destructive";
 } {
@@ -52,6 +82,7 @@ export default function SessionCard({
   returnTab,
   userRole,
   sportLabel,
+  organizers,
 }: SessionCardProps) {
   const isOpen = isSignupOpen(session);
   const selectPreview = useSelectSessionPreview();
@@ -85,9 +116,14 @@ export default function SessionCard({
             );
           }}
           onNavigate={(event) => {
-            selectPreview?.(sessionSummary(session, tab, sportLabel ?? session.sport), {
+            selectPreview?.(sessionSummary(session, tab, sportLabel ?? session.sport, organizers), {
               href,
               role: userRole,
+              counts:
+                canSignup &&
+                userRole !== undefined &&
+                userRole >= Role.user &&
+                emptySignupPreview(session),
               preventDefault: () => event.preventDefault(),
             });
             if (!returnTab) return;

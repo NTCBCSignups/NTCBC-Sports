@@ -1,10 +1,16 @@
 "use client";
 
-import { RouteLink as Link } from "./route-navigation";
+import Link, { useLinkStatus } from "next/link";
 import { useState, type ComponentProps } from "react";
+import { BrowsePending } from "./browse-progress";
+
+function LinkProgress() {
+  return useLinkStatus().pending ? <BrowsePending delayed /> : null;
+}
 
 export default function ParticipantLink({
   onIntent,
+  children,
   ...props
 }: Omit<ComponentProps<typeof Link>, "prefetch"> & { onIntent?: () => void }) {
   const [intent, setIntent] = useState(false);
@@ -14,6 +20,9 @@ export default function ParticipantLink({
     onIntent?.();
   }
   return (
-    <Link {...props} prefetch={intent} onMouseEnter={warm} onFocus={warm} onTouchStart={warm} />
+    <Link {...props} prefetch={intent} onMouseEnter={warm} onFocus={warm} onTouchStart={warm}>
+      {children}
+      {!props.onNavigate && <LinkProgress />}
+    </Link>
   );
 }

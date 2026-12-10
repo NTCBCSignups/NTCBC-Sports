@@ -21,6 +21,9 @@ export interface FacilitatorSelectProps {
   disabled?: boolean;
   /** Render as full-width trigger (for forms) vs compact button (for inline). */
   fullWidth?: boolean;
+  displayName?: string;
+  onOpen?: () => void;
+  emptyMessage?: string;
 }
 
 /** "John Smith" → "John S." */
@@ -40,10 +43,14 @@ export function FacilitatorSelect({
   users,
   disabled,
   fullWidth,
+  displayName,
+  onOpen,
+  emptyMessage,
 }: FacilitatorSelectProps) {
   const [open, setOpen] = useState(false);
 
   const selectedUser = users.find((u) => u.id === value);
+  const name = selectedUser?.name ?? displayName;
 
   function handleSelect(userId: string | null) {
     onChange(userId);
@@ -51,7 +58,13 @@ export function FacilitatorSelect({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) onOpen?.();
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -64,13 +77,13 @@ export function FacilitatorSelect({
           <UserRoundPlus className="h-4 w-4 shrink-0" />
           {!fullWidth && (
             <span className="sm:hidden truncate max-w-[100px]">
-              {selectedUser ? shortenName(selectedUser.name) : "Facilitator"}
+              {name ? shortenName(name) : "Facilitator"}
             </span>
           )}
           <span
             className={cn("truncate", fullWidth ? "max-w-full" : "hidden sm:inline max-w-[120px]")}
           >
-            {selectedUser?.name ?? "No facilitator"}
+            {name ?? (value ? "Facilitator" : "No facilitator")}
           </span>
           <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-50" />
         </Button>
@@ -85,7 +98,7 @@ export function FacilitatorSelect({
         <Command>
           <CommandInput placeholder="Search users..." />
           <CommandList>
-            <CommandEmpty>No users found.</CommandEmpty>
+            <CommandEmpty>{emptyMessage ?? "No users found."}</CommandEmpty>
             <CommandGroup>
               {value &&
                 (() => {
