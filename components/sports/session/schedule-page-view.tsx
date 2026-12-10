@@ -70,6 +70,7 @@ export default function SchedulePageView({
     const message = `${prompt} to ${action} ${label}.`;
     return userId ? (
       <TeamAccessBanner
+        key={snapshot.requestStatus ?? "unrequested"}
         requestStatus={snapshot.requestStatus}
         sport={sport}
         label={label}

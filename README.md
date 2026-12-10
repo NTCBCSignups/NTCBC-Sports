@@ -59,7 +59,9 @@ After a confirmed signup change, only the affected card's status changes; its co
 is withheld until a live read rather than guessed. A rejected signup keeps the
 existing previews. Calendar export preferences are scoped to the viewer and sport;
 the calendar feed and all mutations remain live.
-Signing out removes saved browsing data; anonymous session **details** stay in memory only.
+Signing out removes saved browsing data. Guests can reload public session details
+through the end of the session day in Toronto. Guest snapshots exclude rosters,
+membership, editor data and facilitator-only devotional items.
 During browsing, a small spinner next to **NTCBC Signups** indicates pending data
 without putting loading text in the content. The public catalog has a five-minute
 freshness window; schedule cards have a 30-second window. A hard reload still
@@ -75,10 +77,11 @@ refresh instead. None of these windows grant access or change capacity.
 Schedule previews persist their display model, keyed by sport and account (or
 guest). A warm reload paints the viewer's last-seen schedule on hydration while
 live access and data are checked. Saved and live schedules omit dates before
-today in Toronto. A snapshot expires exactly when its next scheduled signup opens;
-an open schedule rechecks then, even if the opening is on another tab of the schedule.
-A signup invalidates
-the viewer's saved schedule. Pages older
+today in Toronto. When a signup opens, the schedule stays visible and rechecks;
+the affected count is withheld until refreshed. Successful membership requests,
+re-requests and dismissals update that viewer's saved banners for the sport.
+If browser storage is full, the tab can retain up to 20 schedule previews in memory.
+Pages older
 than 30 seconds recheck on entry, focus or reconnect; idle pages do not poll.
 Signup bypasses that freshness window: the database checks live capacity and
 confirms or waitlists the player, and the action revalidates the session to return

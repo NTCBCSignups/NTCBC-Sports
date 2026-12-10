@@ -4,7 +4,7 @@ import type SessionViewSection from "@/components/sports/session/session-view-se
 import type { ComponentProps } from "react";
 import type { SignupStatus } from "./supabase/types";
 import { SESSION_DETAIL_PREFIX } from "./sport-storage";
-import { updateScheduleSignup } from "./schedule-snapshot";
+import { patchSchedule, updateScheduleSignup } from "./schedule-snapshot";
 import { getTodayInSportTimezone } from "./timezone";
 import { sessionSummarySchema, type SessionSummary } from "./session-summary";
 
@@ -51,6 +51,63 @@ export const sessionPageState = z.object({
   requestStatus: z.enum(["approved", "pending", "rejected"]).nullable(),
 });
 const status = z.enum(["confirmed", "waitlisted", "cancelled", "declined"]);
+const publicDevotional = z
+  .object({
+    title: z.string(),
+    sections: z.array(
+      z.object({
+        id: z.string(),
+        type: z.string(),
+        customTitle: z.string().optional(),
+        passageReference: z.string().optional(),
+        items: z.array(
+          z.object({
+            id: z.string(),
+            content: z.string(),
+            indent: z.number(),
+            facilitatorOnly: z.boolean().optional(),
+          }),
+        ),
+      }),
+    ),
+  })
+  .nullable();
+
+export function publicSessionDetail(detail: SessionDetail): SessionDetail {
+  const { page } = detail;
+  return {
+    ...detail,
+    currentUserId: null,
+    userRole: Role.anon,
+    signupStatus: null,
+    isSessionAdmin: false,
+    teamMemberIds: new Set(),
+    signups: [],
+    page: page && {
+      notes: page.notes,
+      cancellationReason: page.cancellationReason,
+      signupRole: page.signupRole,
+      admin: false,
+      facilitator: false,
+      requestStatus: null,
+    },
+    viewData: detail.viewData
+      .filter((view) => view.enabled !== false && view.type === "devotionalView")
+      .map((view) => {
+        const data = publicDevotional.parse(view.data);
+        return {
+          ...view,
+          data: data && {
+            ...data,
+            sections: data.sections.flatMap((section) => {
+              const items = section.items.filter((item) => !item.facilitatorOnly);
+              return items.length ? [{ ...section, items }] : [];
+            }),
+          },
+        };
+      }),
+  };
+}
 export const sessionDetailSnapshot = z.object({
   sessionId: z.string(),
   sessionDate: z.iso.date(),
@@ -100,7 +157,6 @@ export function createSessionDetailCache(sport: string, userId: string | null) {
 
   function prune(remove: (key: string) => boolean) {
     for (const key of memory.keys()) if (remove(key)) memory.delete(key);
-    if (!userId) return;
     try {
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
@@ -115,24 +171,23 @@ export function createSessionDetailCache(sport: string, userId: string | null) {
   const cache = {
     save(detail: SessionDetail) {
       if (sport !== detail.sport || userId !== detail.currentUserId) return;
+      if (!userId) detail = publicSessionDetail(detail);
       const key = `${detail.userRole}:${detail.sessionId}`;
       prune((entry) => entry.endsWith(`:${detail.sessionId}`) && entry !== key);
       if (detail.sessionDate < getTodayInSportTimezone()) {
         prune((entry) => entry === key);
         return;
       }
-      if (userId) {
-        try {
-          const value = sessionDetailSnapshot.parse({
-            ...detail,
-            teamMemberIds: [...detail.teamMemberIds],
-          });
-          localStorage.setItem(prefix + key, JSON.stringify(value));
-          memory.delete(key);
-          return;
-        } catch (error) {
-          console.warn("Could not persist session details", error);
-        }
+      try {
+        const value = sessionDetailSnapshot.parse({
+          ...detail,
+          teamMemberIds: [...detail.teamMemberIds],
+        });
+        localStorage.setItem(prefix + key, JSON.stringify(value));
+        memory.delete(key);
+        return;
+      } catch (error) {
+        console.warn("Could not persist session details", error);
       }
       memory.delete(key);
       memory.set(key, detail);
@@ -146,7 +201,7 @@ export function createSessionDetailCache(sport: string, userId: string | null) {
         prune((entry) => entry === key);
         return;
       }
-      if (recent || !userId || role === undefined) return recent;
+      if (recent || role === undefined || (!userId && role !== Role.anon)) return recent;
       try {
         const raw = localStorage.getItem(prefix + key);
         if (!raw) return;
@@ -182,6 +237,30 @@ export function createSessionDetailCache(sport: string, userId: string | null) {
     reconcile(ids: string[], role: Role) {
       const allowed = new Set(ids.map((id) => `${role}:${id}`));
       prune((key) => !allowed.has(key));
+    },
+    recordAccessRequest(requestStatus: "pending" | null) {
+      if (!userId) return;
+      patchSchedule(sport, userId, (snapshot) => {
+        snapshot.requestStatus = requestStatus;
+      });
+      for (const detail of memory.values()) {
+        if (detail.page) detail.page = { ...detail.page, requestStatus };
+      }
+      try {
+        const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+        for (const key of keys) {
+          if (!key?.startsWith(prefix)) continue;
+          const entry = key.slice(prefix.length);
+          const split = entry.indexOf(":");
+          const role = z.enum(Role).safeParse(Number(entry.slice(0, split)));
+          if (!role.success) continue;
+          const detail = cache.get(entry.slice(split + 1), role.data);
+          if (detail?.page && detail.page.requestStatus !== requestStatus)
+            cache.save({ ...detail, page: { ...detail.page, requestStatus } });
+        }
+      } catch (error) {
+        console.warn("Could not update session access previews", error);
+      }
     },
     recordSignup(id: string, status: SignupStatus) {
       // The action's refreshed roster may already have arrived before its result.

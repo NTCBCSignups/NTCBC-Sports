@@ -6,7 +6,7 @@ import {
   type ResolvedSportConfig,
   type SessionTab,
 } from "@/config/config-interfaces";
-import { scheduleScopePrefix } from "./sport-storage";
+import { readSchedule, scheduleScopePrefix, writeSchedule } from "./sport-storage";
 import type { StoredViewInstance } from "./supabase/types";
 
 export function showsAttendance(views: StoredViewInstance[]) {
@@ -118,17 +118,29 @@ export function updateScheduleSignup(
   id: string,
   status: ScheduleCard["signupStatus"],
 ) {
+  patchSchedule(sport, userId, (snapshot) => {
+    const card = snapshot.cards.find((card) => card.id === id);
+    if (card && card.signupStatus !== status) {
+      card.signupStatus = status;
+      card.countStale = true;
+    }
+  });
+}
+
+export function patchSchedule(
+  sport: string,
+  userId: string | null,
+  patch: (snapshot: SavedSchedule) => void,
+) {
   const key = scheduleKey(sport, userId);
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readSchedule(key);
     if (!raw) return;
     const snapshot = savedSchedule.parse(JSON.parse(raw));
-    const card = snapshot.cards.find((card) => card.id === id);
-    if (snapshot.userId !== userId || !card || card.signupStatus === status) return;
-    card.signupStatus = status;
-    card.countStale = true;
-    localStorage.setItem(key, JSON.stringify(snapshot));
+    if (snapshot.userId !== userId) return;
+    patch(snapshot);
+    writeSchedule(key, JSON.stringify(snapshot));
   } catch (error) {
-    console.warn("Could not update saved schedule signup", error);
+    console.warn("Could not update saved schedule", error);
   }
 }

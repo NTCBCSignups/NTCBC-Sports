@@ -3,10 +3,8 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { Role, getResolvedTab } from "@/config/config-resolver";
 import ParticipantFreshness from "@/components/sports/participant-freshness";
-import SchedulePageView, {
-  type ScheduleQuery,
-} from "@/components/sports/session/schedule-page-view";
-import { SaveSchedule, StoredSchedule } from "@/components/sports/session/stored-schedule";
+import type { ScheduleQuery } from "@/components/sports/session/schedule-page-view";
+import { SaveSchedule, ScheduleRoute } from "@/components/sports/session/stored-schedule";
 import { ReconcileSessionAccess } from "@/components/sports/session/session-preview";
 import {
   getUpcomingSessions,
@@ -81,7 +79,7 @@ async function LiveSchedule({
       <ParticipantFreshness fetchedAt={fetchedAt} />
       <SaveSchedule storageKey={scheduleKey(sport, userId)} snapshot={snapshot} />
       <ReconcileSessionAccess role={role} ids={allowed} />
-      <SchedulePageView sport={sport} snapshot={snapshot} query={query} live />
+      <ScheduleRoute sport={sport} userId={userId} live={{ snapshot, query }} />
     </>
   );
 }
@@ -102,5 +100,5 @@ export default async function SportAuthPage({
   const userId = user?.id ?? null;
   const live = <LiveSchedule sport={sport} userId={userId} query={query} />;
   if (requestHeaders.get("sec-fetch-dest") === "empty") return live;
-  return <Suspense fallback={<StoredSchedule sport={sport} userId={userId} />}>{live}</Suspense>;
+  return <Suspense fallback={<ScheduleRoute sport={sport} userId={userId} />}>{live}</Suspense>;
 }

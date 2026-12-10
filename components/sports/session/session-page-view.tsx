@@ -136,6 +136,7 @@ export default function SessionPageView({
             />
           ) : detail.currentUserId ? (
             <TeamAccessBanner
+              key={page.requestStatus ?? "unrequested"}
               sport={sport}
               label={summary.tabLabel.toLowerCase()}
               requestStatus={page.requestStatus}

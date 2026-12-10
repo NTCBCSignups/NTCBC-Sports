@@ -16,7 +16,12 @@ import { BlankNavigation } from "./browse-progress";
 import SportCatalog from "./public-sport-catalog";
 import ChangelogPage from "./changelog-page";
 import { ReloadSessionSummary, SessionPreviewProvider } from "./session/session-preview";
-import { StoredSchedule, StoredSessionCard } from "./session/stored-schedule";
+import {
+  ScheduleFrameContext,
+  ScheduleRoute,
+  StoredSchedule,
+  StoredSessionCard,
+} from "./session/stored-schedule";
 import { scheduleKey } from "@/lib/schedule-snapshot";
 
 const NavigateContext = createContext<((url: URL) => void) | null>(null);
@@ -43,7 +48,11 @@ export function RouteNavigation({
     [router],
   );
   const preview = pending ? destination : null;
-  const sport = preview && /^\/([^/]+)\/?$/.exec(preview.pathname)?.[1];
+  const [frame, setFrame] = useState<ComponentProps<typeof ScheduleRoute> | null>(null);
+  const path = preview?.pathname ?? pathname;
+  const sport = path !== "/changelog" && /^\/([^/]+)\/?$/.exec(path)?.[1];
+  const current =
+    !preview && frame && frame.sport === sport && frame.userId === viewer ? frame : null;
   const session = preview && /^\/([^/]+)\/session\/([^/]+)\/?$/.exec(preview.pathname);
   return (
     <NavigateContext.Provider value={navigate}>
@@ -68,24 +77,34 @@ export function RouteNavigation({
                 fallback={<StoredSessionCard sport={session[1]} id={session[2]} userId={viewer} />}
               />
             </SessionPreviewProvider>
-          ) : sport ? (
+          ) : !sport ? (
+            <BlankNavigation />
+          ) : null)}
+        {sport && (preview || current || destination?.pathname === path) && (
+          <div hidden={!preview && !current}>
             <SessionPreviewProvider key={scheduleKey(sport, viewer)} sport={sport} userId={viewer}>
               <StoredSchedule
                 userId={viewer}
                 sport={sport}
-                destinationSearch={preview.search}
-                onSelectTab={(value) => {
-                  const target = new URL(preview);
-                  target.searchParams.set("tab", value);
-                  target.searchParams.delete("highlight");
-                  navigate(target);
-                }}
+                live={current?.live}
+                destinationSearch={preview?.search}
+                onSelectTab={
+                  preview
+                    ? (value) => {
+                        const target = new URL(preview);
+                        target.searchParams.set("tab", value);
+                        target.searchParams.delete("highlight");
+                        navigate(target);
+                      }
+                    : undefined
+                }
               />
             </SessionPreviewProvider>
-          ) : (
-            <BlankNavigation />
-          ))}
-        <div hidden={!!preview}>{children}</div>
+          </div>
+        )}
+        <ScheduleFrameContext.Provider value={setFrame}>
+          <div hidden={!!preview}>{children}</div>
+        </ScheduleFrameContext.Provider>
       </PendingPath.Provider>
     </NavigateContext.Provider>
   );

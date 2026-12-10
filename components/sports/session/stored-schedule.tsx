@@ -1,14 +1,28 @@
 "use client";
 
-import { useLayoutEffect, useState, useTransition } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  useTransition,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AccessLevel, Role } from "@/config/config-resolver";
-import { savedSchedule, scheduleKey, type SavedSchedule } from "@/lib/schedule-snapshot";
+import {
+  nextSignupOpening,
+  savedSchedule,
+  scheduleKey,
+  type SavedSchedule,
+} from "@/lib/schedule-snapshot";
+import { readSchedule, writeSchedule } from "@/lib/sport-storage";
 import { getTodayInSportTimezone } from "@/lib/timezone";
 import { BlankNavigation, BrowsePending } from "../browse-progress";
 import SessionScreen from "./session-screen";
 import { sessionSummary } from "@/lib/session-summary";
-import SchedulePageView from "./schedule-page-view";
+import SchedulePageView, { type ScheduleQuery } from "./schedule-page-view";
 import { emptySignupPreview } from "../signup/signup-summary-header";
 
 export function StoredSignupCounts({
@@ -50,39 +64,44 @@ export function SaveSchedule({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   useLayoutEffect(() => {
-    try {
-      if (snapshot.expiresAt === null || Date.now() < snapshot.expiresAt) {
-        localStorage.setItem(storageKey, JSON.stringify(snapshot));
-      }
-    } catch (error) {
-      console.warn("Could not save schedule preview", error);
-    }
+    writeSchedule(storageKey, JSON.stringify(snapshot));
     return onOpening(snapshot.expiresAt, () => startTransition(() => router.refresh()));
   }, [storageKey, snapshot, router]);
   return pending ? <BrowsePending /> : null;
 }
 
-function useStoredSchedule(storageKey: string) {
+function useStoredSchedule(storageKey: string, live?: SavedSchedule) {
   const [stored, setStored] = useState<SavedSchedule>();
   useLayoutEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return;
-      const snapshot = savedSchedule.parse(JSON.parse(raw));
-      setStored(snapshot);
-      return onOpening(snapshot.expiresAt, () => {
+      const raw = live ? null : readSchedule(storageKey);
+      const snapshot: SavedSchedule | undefined =
+        live ?? (raw ? savedSchedule.parse(JSON.parse(raw)) : undefined);
+      if (!snapshot) {
         setStored(undefined);
-        // A live response in another tab may already have replaced this snapshot.
-        try {
-          if (localStorage.getItem(storageKey) === raw) localStorage.removeItem(storageKey);
-        } catch (error) {
-          console.warn("Could not remove expired schedule preview", error);
-        }
-      });
+        return;
+      }
+      let cancel: (() => void) | undefined;
+      const restore = () => {
+        const now = Date.now();
+        const opening = snapshot.expiresAt;
+        if (opening === null || now < opening) setStored(snapshot);
+        else
+          setStored({
+            ...snapshot,
+            cards: snapshot.cards.map((card) => {
+              const opens = Date.parse(card.signup_open);
+              return opens >= opening && opens <= now ? { ...card, countStale: true } : card;
+            }),
+          });
+        if (opening !== null) cancel = onOpening(nextSignupOpening(snapshot.cards, now), restore);
+      };
+      restore();
+      return () => cancel?.();
     } catch (error) {
       console.warn("Could not restore schedule preview", error);
     }
-  }, [storageKey]);
+  }, [storageKey, live]);
   return stored;
 }
 
@@ -136,30 +155,63 @@ export function StoredSchedule({
   userId,
   destinationSearch,
   onSelectTab,
+  live,
 }: {
   sport: string;
   userId: string | null;
   destinationSearch?: string;
   onSelectTab?: (value: string) => void;
+  live?: { snapshot: SavedSchedule; query: ScheduleQuery };
 }) {
-  const stored = useStoredSchedule(scheduleKey(sport, userId));
+  const stored = useStoredSchedule(scheduleKey(sport, userId), live?.snapshot);
   const routeParams = useSearchParams();
   const params =
     destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
-  if (!stored || stored.userId !== userId) return <BlankNavigation />;
+  const snapshot = stored ?? live?.snapshot;
+  if (!snapshot || snapshot.userId !== userId) return <BlankNavigation />;
   return (
     <>
-      <BrowsePending />
+      {!live && <BrowsePending />}
       <SchedulePageView
         sport={sport}
-        snapshot={stored}
-        query={{
-          tab: params.get("tab") ?? undefined,
-          session: params.get("session") ?? undefined,
-          highlight: params.get("highlight") ?? undefined,
-        }}
+        live={!!live}
+        snapshot={snapshot}
+        query={
+          live?.query ?? {
+            tab: params.get("tab") ?? undefined,
+            session: params.get("session") ?? undefined,
+            highlight: params.get("highlight") ?? undefined,
+          }
+        }
         onSelectTab={onSelectTab}
       />
     </>
+  );
+}
+
+type ScheduleFrame = {
+  sport: string;
+  userId: string | null;
+  live?: { snapshot: SavedSchedule; query: ScheduleQuery };
+};
+export const ScheduleFrameContext = createContext<Dispatch<
+  SetStateAction<ScheduleFrame | null>
+> | null>(null);
+
+// The server renders inline; after hydration the route supplies data to the existing navigation surface.
+export function ScheduleRoute(frame: ScheduleFrame) {
+  const publish = useContext(ScheduleFrameContext);
+  const [attached, setAttached] = useState(false);
+  useLayoutEffect(() => {
+    if (!publish) return;
+    publish(frame);
+    setAttached(true);
+    return () => publish((current) => (current === frame ? null : current));
+  }, [publish, frame]);
+  if (attached) return null;
+  return frame.live ? (
+    <SchedulePageView sport={frame.sport} {...frame.live} live />
+  ) : (
+    <StoredSchedule sport={frame.sport} userId={frame.userId} />
   );
 }

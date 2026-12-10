@@ -405,12 +405,14 @@ it("restores only current, authorized schedule cards for the same viewer and dro
   expect(screen.queryByText("Loading...")).toBeNull();
 });
 
-it("refreshes once when signup opens and refuses to restore the pre-opening snapshot", () => {
+it("refreshes once when signup opens and keeps the schedule without inferring an empty roster", () => {
   vi.useFakeTimers();
   const opens = "2026-07-18T16:00:00Z";
   const before = Date.parse(opens) - 1000;
   vi.setSystemTime(before);
-  const cards = [practiceCard({ signup_open: opens })];
+  const cards = [
+    practiceCard({ signup_open: opens, showsAttendance: true, title: "Opening practice" }),
+  ];
   const expiresAt = nextSignupOpening(cards, before);
   const storageKey = scheduleKey("volleyball", "viewer");
   const snapshot = {
@@ -420,7 +422,7 @@ it("refreshes once when signup opens and refuses to restore the pre-opening snap
     userId: "viewer",
     requestStatus: null,
     role: Role.user,
-    tabs: [],
+    tabs: [practice],
   };
   const live = render(<SaveSchedule storageKey={storageKey} snapshot={snapshot} />);
   act(() => vi.advanceTimersByTime(999));
@@ -429,7 +431,10 @@ it("refreshes once when signup opens and refuses to restore the pre-opening snap
   expect(router.refresh).toHaveBeenCalledTimes(1);
   live.unmount();
   render(<StoredSchedule userId="viewer" sport="volleyball" />);
-  expect(localStorage.getItem(storageKey)).toBeNull();
+  expect(screen.getByText("Opening practice")).toBeTruthy();
+  expect(screen.queryByText("0 / 10")).toBeNull();
+  render(<StoredSignupCounts id={cards[0]!.id} role={Role.user} storageKey={storageKey} />);
+  expect(screen.queryByText("Confirmed")).toBeNull();
   expect(nextSignupOpening(cards, Date.now())).toBeNull();
 });
 
@@ -783,15 +788,133 @@ it.each(["viewer", null])(
     });
     const cache = createSessionDetailCache(detail.sport, userId);
     cache.save(detail);
-    expect(cache.get(detail.sessionId, detail.userRole)).toBeDefined();
+    const restored = createSessionDetailCache(detail.sport, userId);
+    expect(restored.get(detail.sessionId, detail.userRole)).toBeDefined();
     vi.setSystemTime(midnight);
-    expect(cache.get(detail.sessionId, detail.userRole)).toBeUndefined();
+    expect(restored.get(detail.sessionId, detail.userRole)).toBeUndefined();
     expect(localStorage.length).toBe(0);
     cache.save(detail);
     expect(cache.get(detail.sessionId, detail.userRole)).toBeUndefined();
     expect(localStorage.length).toBe(0);
   },
 );
+
+it("persists only publicly visible session data for an anonymous reload", () => {
+  const detail = sessionDetail({
+    currentUserId: null,
+    userRole: Role.anon,
+    teamMemberIds: new Set(["private-member"]),
+    viewData: [
+      { id: 1, type: "customOrderedView", label: "Team", data: ["private-lineup"] },
+      {
+        id: 2,
+        type: "devotionalView",
+        label: "Devotional",
+        data: {
+          title: "Today",
+          sections: [
+            {
+              id: "s",
+              type: "discussion",
+              items: [
+                { id: "1", content: "public-reading", indent: 0, facilitatorOnly: false },
+                { id: "2", content: "private-prompt", indent: 0, facilitatorOnly: true },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  });
+  createSessionDetailCache(detail.sport, null).save(detail);
+  const raw = localStorage.getItem(localStorage.key(0)!)!;
+  expect(raw).toContain("public-reading");
+  expect(raw).not.toMatch(/private-member|private-lineup|private-prompt/);
+  expect(
+    createSessionDetailCache(detail.sport, "viewer").get(detail.sessionId, Role.anon),
+  ).toBeUndefined();
+});
+
+it("keeps schedule mutations in scoped memory when storage is full and clears them on logout", () => {
+  vi.setSystemTime(new Date("2026-07-18T12:00Z"));
+  const key = scheduleKey("volleyball", "viewer");
+  const snapshot = {
+    sportLabel: "Volleyball",
+    userId: "viewer",
+    requestStatus: null,
+    role: Role.user,
+    tabs: [practice],
+    expiresAt: null,
+    cards: [practiceCard({ title: "Memory practice" })],
+  };
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Quota exceeded", "QuotaExceededError");
+  });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    render(<SaveSchedule snapshot={snapshot} storageKey={key} />).unmount();
+    const cache = createSessionDetailCache("volleyball", "viewer");
+    cache.recordSignup(snapshot.cards[0]!.id, "waitlisted");
+    const own = render(<StoredSchedule sport="volleyball" userId="viewer" />);
+    expect(screen.getByText("Memory practice")).toBeTruthy();
+    expect(screen.getByText("Waitlist")).toBeTruthy();
+    own.unmount();
+    purgeSportStorage();
+    render(<StoredSchedule sport="volleyball" userId="viewer" />);
+    expect(screen.queryByText("Memory practice")).toBeNull();
+  } finally {
+    write.mockRestore();
+    warn.mockRestore();
+  }
+});
+
+it("updates saved access banners for the requesting account and sport only", () => {
+  const page = {
+    admin: false,
+    facilitator: false,
+    notes: null,
+    cancellationReason: null,
+    signupRole: Role.teamUser,
+    requestStatus: "rejected" as const,
+  };
+  for (const [sport, viewer] of [
+    ["basketball", "viewer"],
+    ["soccer", "viewer"],
+    ["basketball", "other"],
+  ] as const) {
+    createSessionDetailCache(sport, viewer).save(
+      sessionDetail({ sport, currentUserId: viewer, page }),
+    );
+  }
+  const key = scheduleKey("basketball", "viewer");
+  render(
+    <SaveSchedule
+      storageKey={key}
+      snapshot={{
+        sportLabel: "Basketball",
+        userId: "viewer",
+        role: Role.user,
+        cards: [],
+        tabs: [practice],
+        expiresAt: null,
+        requestStatus: "rejected",
+      }}
+    />,
+  ).unmount();
+  for (const status of [null, "pending"] as const) {
+    createSessionDetailCache("basketball", "viewer").recordAccessRequest(status);
+    expect(JSON.parse(localStorage.getItem(key)!).requestStatus).toBe(status);
+    expect(
+      createSessionDetailCache("basketball", "viewer").lastSeen("selected")?.page?.requestStatus,
+    ).toBe(status);
+    expect(
+      createSessionDetailCache("soccer", "viewer").lastSeen("selected")?.page?.requestStatus,
+    ).toBe("rejected");
+    expect(
+      createSessionDetailCache("basketball", "other").lastSeen("selected")?.page?.requestStatus,
+    ).toBe("rejected");
+  }
+});
 
 it("keeps the refreshed roster when a signup returns waitlisted despite an open cached spot", async () => {
   let finish!: (result: SignupActionResult) => void;

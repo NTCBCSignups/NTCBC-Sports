@@ -6,7 +6,7 @@ import {
   getUserSignupStatus,
   getUserAccessRequestStatus,
 } from "./get-data";
-import { sessionPageState, type SessionDetail } from "./session-detail-cache";
+import { publicSessionDetail, sessionPageState, type SessionDetail } from "./session-detail-cache";
 import type { SessionSummary } from "./session-summary";
 import type { SportSession } from "./supabase/types";
 import { displayName } from "./format";
@@ -23,7 +23,7 @@ export async function getSessionDetail(
   tabs: SessionTab[],
 ): Promise<SessionDetail> {
   const viewData = Array.isArray(session.alt_session_views) ? session.alt_session_views : [];
-  const needsViews = !!currentUserId || viewData.length > 0;
+  const needsViews = !!currentUserId;
   const [signups, teamMemberIds, signupStatus, requestStatus] = await Promise.all([
     needsViews ? getSessionSignups(session.id) : [],
     needsViews ? getTeamMembers(session.sport) : new Set<string>(),
@@ -32,9 +32,9 @@ export async function getSessionDetail(
       ? getUserAccessRequestStatus(currentUserId, session.sport)
       : null,
   ]);
-  const admin = userRole >= tab.permissions.admin;
+  const admin = !!currentUserId && userRole >= tab.permissions.admin;
   const facilitator = !!currentUserId && currentUserId === session.facilitator_id;
-  return {
+  const detail = {
     sessionId: session.id,
     sport: session.sport,
     sessionDate: session.date,
@@ -69,4 +69,5 @@ export async function getSessionDetail(
     teamMemberIds,
     signupStatus,
   };
+  return currentUserId ? detail : publicSessionDetail(detail);
 }
