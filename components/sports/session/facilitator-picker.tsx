@@ -11,6 +11,9 @@ interface FacilitatorPickerProps {
   sessionId: string;
   currentFacilitatorId: string | null;
   sportUsers: { id: string; name: string; isTeamMember: boolean }[];
+  displayName?: string;
+  onOpen?: () => void;
+  emptyMessage?: string;
 }
 
 /**
@@ -22,6 +25,9 @@ export default function FacilitatorPicker({
   sessionId,
   currentFacilitatorId,
   sportUsers,
+  displayName,
+  onOpen,
+  emptyMessage,
 }: FacilitatorPickerProps) {
   const [pending, startTransition] = useTransition();
   const [selectedId, setSelectedId] = useState(currentFacilitatorId);
@@ -46,6 +52,9 @@ export default function FacilitatorPicker({
       value={selectedId}
       onChange={handleChange}
       users={sportUsers}
+      onOpen={onOpen}
+      emptyMessage={emptyMessage}
+      displayName={selectedId === currentFacilitatorId ? displayName : undefined}
       disabled={pending}
     />
   );

@@ -17,6 +17,8 @@ interface SessionFilterProps {
   scrollTo?: string;
   sport: string;
   showFilters?: boolean;
+  restoreScroll?: boolean;
+  onSelectTab?: (value: string) => void;
 }
 
 export default function SessionFilter({
@@ -25,6 +27,8 @@ export default function SessionFilter({
   scrollTo,
   sport,
   showFilters = true,
+  restoreScroll = true,
+  onSelectTab,
 }: SessionFilterProps) {
   const searchParams = useSearchParams();
   const [value, setValue] = useState(defaultValue);
@@ -35,7 +39,7 @@ export default function SessionFilter({
   }, [defaultValue]);
 
   useEffect(() => {
-    if (didRestoreScroll.current) return;
+    if (!restoreScroll || didRestoreScroll.current) return;
     didRestoreScroll.current = true;
 
     const scrollSessionId = (() => {
@@ -67,10 +71,11 @@ export default function SessionFilter({
         el.scrollIntoView({ block: "center" });
       }
     });
-  }, [scrollTo, sport, value]);
+  }, [scrollTo, sport, value, restoreScroll]);
 
   const handleChange = (next: string) => {
     setValue(next);
+    if (onSelectTab) return onSelectTab(next);
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
     params.delete("highlight");

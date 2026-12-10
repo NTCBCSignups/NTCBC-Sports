@@ -98,7 +98,10 @@ export function resolveSportConfigRow(row: SportConfigDbRow): ResolvedSportConfi
  * searching `config.tabs` and duplicating the fallback to defaults
  * for unknown session types.
  */
-export function getResolvedTab(config: ResolvedSportConfig, sessionType: string): SessionTab {
+export function getResolvedTab(
+  config: Pick<ResolvedSportConfig, "id" | "tabs">,
+  sessionType: string,
+): SessionTab {
   const matchingTab = config.tabs.find((t) => t.value === sessionType);
   if (matchingTab) return matchingTab;
 

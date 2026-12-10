@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { publicSportSummary } from "./public-sport-catalog";
 import { resolveSportConfigRow, type ResolvedSportConfig } from "@/config/config-resolver";
 import { getSportConfigRow, getSportConfigRows } from "@/lib/get-data";
 
@@ -13,21 +15,12 @@ export const getResolvedSportConfig = cache(
   },
 );
 
-/**
- * Returns all resolved sport configs from DB rows.
- */
-export async function getResolvedSportsConfigBySport(): Promise<
-  Record<string, ResolvedSportConfig>
-> {
-  const merged: Record<string, ResolvedSportConfig> = {};
-  const dbRows = await getSportConfigRows();
-
-  for (const row of dbRows) {
-    const resolved = resolveSportConfigRow(row);
-    if (resolved) {
-      merged[row.id] = resolved;
-    }
-  }
-
-  return merged;
-}
+export const getPublicCatalog = unstable_cache(
+  async () =>
+    (await getSportConfigRows()).flatMap((row) => {
+      const config = resolveSportConfigRow(row);
+      return config ? [publicSportSummary(config)] : [];
+    }),
+  ["public-sport-cards-v1"],
+  { revalidate: 300 },
+);

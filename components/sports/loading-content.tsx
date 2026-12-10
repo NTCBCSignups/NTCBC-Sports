@@ -1,36 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2 } from "lucide-react";
 
-export function LoadingContent() {
-  return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      <div className="flex items-center gap-3 py-4">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        <span className="text-sm text-muted-foreground">Loading...</span>
-      </div>
-
-      <div className="space-y-4">
-        <div className="grid gap-6 md:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-xl border bg-card p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </div>
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-4 w-36" />
-              </div>
-              <Skeleton className="h-9 w-full rounded-full" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function LoadingAdminContent() {
   return (
     <div className="flex-1 min-w-0 space-y-4 animate-in fade-in duration-300">

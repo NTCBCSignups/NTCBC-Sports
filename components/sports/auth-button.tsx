@@ -16,10 +16,9 @@ import { toast } from "sonner";
 
 interface AuthButtonProps {
   user: User | null;
-  sport?: string;
 }
 
-export default function AuthButton({ user, sport }: AuthButtonProps) {
+export default function AuthButton({ user }: AuthButtonProps) {
   const supabase = createClient();
   const viewerId = user?.id;
   useEffect(() => {
@@ -30,11 +29,12 @@ export default function AuthButton({ user, sport }: AuthButtonProps) {
           return;
         }
         // Drop in-memory route payloads when another tab switches accounts.
-        window.location.replace(sport ? `/${sport}` : "/");
+        const sport = window.location.pathname.split("/")[1];
+        window.location.replace(sport && sport !== "changelog" ? `/${sport}` : "/");
       }
     });
     return () => data.subscription.unsubscribe();
-  }, [supabase, viewerId, sport]);
+  }, [supabase, viewerId]);
 
   const handleSignIn = async () => {
     await supabase.auth.signInWithOAuth({

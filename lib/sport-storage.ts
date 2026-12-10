@@ -1,6 +1,31 @@
 export const PUBLIC_CATALOG_KEY = "public-sport-catalog:v1";
 export const LOGOUT_EPOCH_KEY = "ntcbc:logout-epoch";
 export const SPORT_DRAFT_PREFIX = "configurator:";
+export const SESSION_DETAIL_PREFIX = "ntcbc:session-detail:";
+export const CALENDAR_PREFS_PREFIX = "ntcbc:calendar-prefs:";
+const SCHEDULE_PREFIX = "ntcbc:schedule:v1:";
+const scheduleMemory = new Map<string, string>();
+
+export function writeSchedule(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+    scheduleMemory.delete(key);
+  } catch (error) {
+    console.warn("Could not persist schedule; keeping it in memory", error);
+    scheduleMemory.delete(key);
+    scheduleMemory.set(key, value);
+    const oldest = scheduleMemory.keys().next();
+    if (scheduleMemory.size > 20 && !oldest.done) scheduleMemory.delete(oldest.value);
+  }
+}
+
+export function readSchedule(key: string) {
+  return scheduleMemory.get(key) ?? localStorage.getItem(key);
+}
+
+export function scheduleScopePrefix(sport: string, userId: string | null) {
+  return SCHEDULE_PREFIX + JSON.stringify([sport, userId]) + ":";
+}
 
 function removeMatching(storage: Storage, prefixes: string[]) {
   for (let i = storage.length - 1; i >= 0; i--) {
@@ -10,8 +35,15 @@ function removeMatching(storage: Storage, prefixes: string[]) {
 }
 
 export function purgeSportStorage() {
+  scheduleMemory.clear();
   try {
-    removeMatching(localStorage, ["public-sport-catalog:", SPORT_DRAFT_PREFIX]);
+    removeMatching(localStorage, [
+      "public-sport-catalog:",
+      SPORT_DRAFT_PREFIX,
+      SESSION_DETAIL_PREFIX,
+      CALENDAR_PREFS_PREFIX,
+      SCHEDULE_PREFIX,
+    ]);
   } finally {
     removeMatching(sessionStorage, ["last-session:"]);
   }

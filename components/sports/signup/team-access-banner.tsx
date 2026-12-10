@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type { AccessRequestStatus } from "@/lib/supabase/types";
 import { colors } from "@/lib/styles";
 import StatusBanner from "@/components/sports/status-banner";
+import { useSessionDetailCache } from "../session/session-preview";
 
 interface TeamAccessBannerProps {
   requestStatus: AccessRequestStatus | null;
@@ -30,13 +31,18 @@ export default function TeamAccessBanner({
 }: TeamAccessBannerProps) {
   const [pending, setPending] = useState(false);
   const [localStatus, setLocalStatus] = useState(requestStatus);
+  const cache = useSessionDetailCache();
+  function record(status: "pending" | null) {
+    cache?.recordAccessRequest(status);
+    setLocalStatus(status);
+  }
   const restrictedLabels = label;
 
   const handleRequest = async () => {
     setPending(true);
     const result = await requestTeamAccess(sport);
     if (result.success) {
-      setLocalStatus("pending");
+      record("pending");
     } else if (result.error) {
       toast.error(result.error);
     }
@@ -47,7 +53,7 @@ export default function TeamAccessBanner({
     setPending(true);
     const result = await acknowledgeRejection(sport);
     if (result.success) {
-      setLocalStatus(null);
+      record(null);
     } else if (result.error) {
       toast.error(result.error);
     }
@@ -58,7 +64,7 @@ export default function TeamAccessBanner({
     setPending(true);
     const result = await reRequestAccess(sport);
     if (result.success) {
-      setLocalStatus("pending");
+      record("pending");
     } else if (result.error) {
       toast.error(result.error);
     }

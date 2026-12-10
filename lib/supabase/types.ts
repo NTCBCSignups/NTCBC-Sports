@@ -35,6 +35,7 @@ export interface StoredViewInstance {
 
 export interface SportSession {
   id: string;
+  revision: number;
   sport: string;
   session_type: string;
   title: string | null;

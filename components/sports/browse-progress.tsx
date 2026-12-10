@@ -1,0 +1,21 @@
+import { Loader2 } from "lucide-react";
+
+export function BlankNavigation() {
+  return <span role="status" aria-label="Loading" className="sr-only" data-blank-navigation />;
+}
+
+export function BrowsePending() {
+  return <span data-browse-pending role="status" aria-label="Loading" className="sr-only" />;
+}
+
+export function BrowseBrand() {
+  return (
+    <span className="inline-flex items-center gap-3 whitespace-nowrap">
+      NTCBC Signups
+      <Loader2
+        aria-hidden="true"
+        className="browse-spinner size-3.5 shrink-0 animate-spin text-muted-foreground"
+      />
+    </span>
+  );
+}

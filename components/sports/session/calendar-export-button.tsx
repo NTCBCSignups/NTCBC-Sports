@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { CALENDAR_PREFS_PREFIX } from "@/lib/sport-storage";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +21,12 @@ import { toast } from "sonner";
 import { trackCalendarDownload } from "@/lib/actions/calendar";
 
 type ExportMode = "subscribe" | "download";
+const preferences = z.object({
+  mode: z.enum(["subscribe", "download"]),
+  selected: z.array(z.string()).nullable(),
+  includeHistory: z.boolean(),
+  includeDeclined: z.boolean(),
+});
 
 interface TabOption {
   value: string;
@@ -39,8 +47,48 @@ export default function CalendarExportButton({ sport, userId, tabs }: CalendarEx
   const [includeHistory, setIncludeHistory] = useState(false);
   const [includeDeclined, setIncludeDeclined] = useState(false);
   const [open, setOpen] = useState(false);
+  const key = CALENDAR_PREFS_PREFIX + JSON.stringify([sport, userId]);
 
   const allSelected = selectedTabs.size === tabs.length;
+  function changeOpen(next: boolean) {
+    if (next) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const prefs = preferences.parse(JSON.parse(raw));
+          setMode(prefs.mode);
+          setIncludeHistory(prefs.includeHistory);
+          setIncludeDeclined(prefs.includeDeclined);
+          setSelectedTabs(
+            new Set(
+              tabs
+                .map((t) => t.value)
+                .filter((value) => !prefs.selected || prefs.selected.includes(value)),
+            ),
+          );
+        }
+      } catch (error) {
+        console.warn("Could not restore calendar preferences", error);
+      }
+    }
+    setOpen(next);
+  }
+  useEffect(() => {
+    if (!open) return;
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          mode,
+          selected: allSelected ? null : [...selectedTabs],
+          includeHistory,
+          includeDeclined,
+        }),
+      );
+    } catch (error) {
+      console.warn("Could not save calendar preferences", error);
+    }
+  }, [open, key, mode, allSelected, selectedTabs, includeHistory, includeDeclined]);
 
   function toggleAll(checked: boolean) {
     setSelectedTabs(checked ? new Set(tabs.map((t) => t.value)) : new Set());
@@ -99,9 +147,9 @@ export default function CalendarExportButton({ sport, userId, tabs }: CalendarEx
   const hasSelection = selectedTabs.size > 0;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" aria-label="Calendar Export">
           <CalendarDays className="h-4 w-4" />
         </Button>
       </DialogTrigger>

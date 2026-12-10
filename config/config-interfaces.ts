@@ -119,14 +119,6 @@ export interface ResolvedSportConfig extends Omit<SportConfig, "tabs"> {
   hasRestrictedAccess: boolean;
 }
 
-// ── Access banner text (data-driven) ─────────────────────────────
-
-/** Text pair for access banners, with label interpolation. */
-export interface AccessBannerText {
-  title: (label: string) => string;
-  message: (label: string) => string;
-}
-
 // ── DB-backed config interfaces (for source abstraction) ────────
 
 /**

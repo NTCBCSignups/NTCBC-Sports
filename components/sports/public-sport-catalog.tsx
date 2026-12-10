@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import HomeFrame from "./home-frame";
+import { BlankNavigation, BrowsePending } from "./browse-progress";
 import ParticipantLink from "@/components/sports/participant-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,13 +15,15 @@ export default function SportCatalog({
   current,
   refreshFailed = false,
   signedIn = false,
+  navigationPreview = false,
 }: {
   current?: PublicCatalog;
   refreshFailed?: boolean;
   signedIn?: boolean;
+  navigationPreview?: boolean;
 }) {
   const [stored, setStored] = useState<PublicCatalog>();
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       if (!signedIn && localStorage.getItem(LOGOUT_EPOCH_KEY)) return;
       if (current) {
@@ -42,18 +46,15 @@ export default function SportCatalog({
       </button>
     </p>
   );
-  if (!sports) return notice || <p role="status">Loading sports...</p>;
-  return (
+  if (!sports?.length && navigationPreview) return <BlankNavigation />;
+  if (!sports) return notice || <BrowsePending />;
+  const cards = (
     <>
       {notice}
+      {!current && !refreshFailed && <BrowsePending />}
       <div className="grid gap-6 md:grid-cols-2 pt-2">
         {sports.map((sport) => (
-          <ParticipantLink
-            key={sport.id}
-            href={`/${sport.id}`}
-            shellTitle={`${sport.emoji} ${sport.name}`}
-            className="block"
-          >
+          <ParticipantLink key={sport.id} href={`/${sport.id}`} className="block">
             <Card className="flex h-full flex-col overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
               <CardHeader>
                 <CardTitle className="text-2xl">
@@ -93,4 +94,5 @@ export default function SportCatalog({
       </div>
     </>
   );
+  return navigationPreview ? <HomeFrame>{cards}</HomeFrame> : cards;
 }

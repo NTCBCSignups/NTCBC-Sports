@@ -73,7 +73,9 @@ it("replaces removed sports even when the current catalog is empty", () => {
   );
   rerender(<SportCatalog current={[]} />);
   unmount();
-  render(<SportCatalog />);
+  const refreshing = render(<SportCatalog />);
   expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByRole("status", { name: "Loading" }).textContent).toBe("");
+  refreshing.rerender(<SportCatalog current={[]} />);
   expect(screen.queryByRole("status")).toBeNull();
 });

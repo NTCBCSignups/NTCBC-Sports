@@ -4,8 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import AttendanceView from "@/components/sports/session/session-views/attendance-view";
 import ViewToggle from "@/components/sports/session/view-toggle";
-import EditViewsDialog from "@/components/sports/session/edit-views-dialog";
-import type { EditViewsDialogHandle } from "@/components/sports/session/edit-views-dialog";
+import EditViewsDialog, {
+  type EditViewsDialogHandle,
+} from "@/components/sports/session/edit-views-dialog";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Link as LinkIcon, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +20,14 @@ import type { SignupRow } from "@/components/sports/session/session-signups-tabl
 import type { StoredViewInstance } from "@/lib/supabase/types";
 
 const SECTION_ANCHOR = "session-views";
+
+function viewUrl(id: string | null) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("view", id);
+  else url.searchParams.delete("view");
+  url.hash = id ? SECTION_ANCHOR : "";
+  return url;
+}
 
 interface SessionViewSectionProps {
   sport: string;
@@ -65,30 +74,14 @@ export default function SessionViewSection({
     }
   }, []);
 
-  const handleViewChange = (viewId: string | null) => {
-    const params = new URLSearchParams(window.location.search);
-    if (viewId) {
-      params.set("view", viewId);
-    } else {
-      params.delete("view");
-    }
-    const qs = params.size ? `?${params}` : "";
-    const newUrl = `${window.location.pathname}${qs}${viewId ? `#${SECTION_ANCHOR}` : ""}`;
-    window.history.replaceState(null, "", newUrl);
-  };
-
   const copyViewLink = (instance: StoredViewInstance) => {
-    const params = new URLSearchParams(window.location.search);
-    params.set("view", String(instance.id));
-    const url = `${window.location.origin}${window.location.pathname}?${params}#${SECTION_ANCHOR}`;
-    navigator.clipboard.writeText(url).then(
+    navigator.clipboard.writeText(viewUrl(String(instance.id)).href).then(
       () => toast.success("Link copied to clipboard"),
       () => toast.error("Failed to copy link"),
     );
   };
 
-  // Shared admin action buttons — rendered in both branches
-  const hasDevo = viewData.some((v) => v.type === "devotionalView");
+  const DevoIcon = viewData.some((v) => v.type === "devotionalView") ? Pencil : Plus;
   const defaultViewAccess = getSessionView(DEFAULT_VIEW_TYPE)?.requiredAccess ?? Role.user;
   const adminButtons = isSessionAdmin ? (
     <div className="flex items-center gap-2">
@@ -99,11 +92,7 @@ export default function SessionViewSection({
         onClick={() => editViewsRef.current?.openToType("devotionalView")}
       >
         <BookOpen className="h-3 w-3 sm:hidden" />
-        {hasDevo ? (
-          <Pencil className="hidden sm:block h-3 w-3 sm:mr-1" />
-        ) : (
-          <Plus className="hidden sm:block h-3 w-3 sm:mr-1" />
-        )}
+        <DevoIcon className="hidden sm:block h-3 w-3 sm:mr-1" />
         <span className="hidden sm:inline">Devo</span>
       </Button>
       <EditViewsDialog
@@ -117,37 +106,13 @@ export default function SessionViewSection({
     </div>
   ) : null;
 
-  // Empty viewData = no views configured yet → fall back to attendance view
-  if (viewData.length === 0) {
-    if (userRole < defaultViewAccess) return null;
-    return (
-      <div ref={sectionRef} id={SECTION_ANCHOR} className="space-y-2 scroll-mt-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-foreground">Attendance</h2>
-          {adminButtons}
-        </div>
-        <AttendanceView
-          signups={signups}
-          teamMemberIds={teamMemberIds}
-          playerCap={playerCap}
-          currentUserId={currentUserId}
-          viewData={null}
-          isSessionAdmin={isSessionAdmin}
-          sport={sport}
-          sessionId={sessionId}
-        />
-      </div>
-    );
-  }
-
-  // Filter to views the user can access based on each view type's requiredAccess
+  const useDefaultView = viewData.length === 0;
   const accessibleViews = viewData.filter((v) => {
     const entry = getSessionView(v.type);
     return entry ? userRole >= entry.requiredAccess : false;
   });
 
-  // No accessible views → render nothing
-  if (accessibleViews.length === 0) return null;
+  if (useDefaultView ? userRole < defaultViewAccess : accessibleViews.length === 0) return null;
 
   // From accessible views, filter to enabled ones for the toggle
   const enabledViews = accessibleViews.filter((v) => v.enabled !== false);
@@ -160,17 +125,25 @@ export default function SessionViewSection({
         : undefined;
   const activeInstance = preferredInstance ?? enabledViews[0];
   const resolvedView = activeInstance ? String(activeInstance.id) : null;
-  const entry = activeInstance ? getSessionView(activeInstance.type) : undefined;
+  const View = activeInstance
+    ? getSessionView(activeInstance.type)?.ViewComponent
+    : useDefaultView
+      ? AttendanceView
+      : null;
 
   return (
-    <div ref={sectionRef} id={SECTION_ANCHOR} className="space-y-4 scroll-mt-4">
+    <div
+      ref={sectionRef}
+      id={SECTION_ANCHOR}
+      className={useDefaultView ? "space-y-2 scroll-mt-4" : "space-y-4 scroll-mt-4"}
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           {configuredViews.length > 1 ? (
             <ViewToggle
               views={configuredViews}
               activeView={resolvedView}
-              onViewChange={handleViewChange}
+              onViewChange={(id) => window.history.replaceState(null, "", viewUrl(id))}
             />
           ) : (
             <h2 className="font-semibold text-foreground">
@@ -192,13 +165,13 @@ export default function SessionViewSection({
         {adminButtons}
       </div>
 
-      {activeInstance && entry ? (
-        <entry.ViewComponent
+      {View ? (
+        <View
           signups={signups}
           teamMemberIds={teamMemberIds}
           playerCap={playerCap}
           currentUserId={currentUserId}
-          viewData={activeInstance.data}
+          viewData={activeInstance ? activeInstance.data : null}
           isSessionAdmin={isSessionAdmin}
           sport={sport}
           sessionId={sessionId}

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { promoteOneFromWaitlist, atomicSignup } from "@/lib/signup-capacity";
+import { promoteOneFromWaitlist, atomicSignup, isSignupOpen } from "@/lib/signup-capacity";
 import { getResolvedTab } from "@/config/config-resolver";
 import { canSignup } from "@/lib/tab-access";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
@@ -55,7 +55,10 @@ async function getSignupPlacement(
   };
 }
 
-export async function signUpForSession(sessionId: string): Promise<SignupActionResult> {
+export async function signUpForSession(
+  sessionId: string,
+  confirmedPrompt?: string,
+): Promise<SignupActionResult> {
   const supabase = await createClient();
   const user = await getUser();
 
@@ -63,12 +66,13 @@ export async function signUpForSession(sessionId: string): Promise<SignupActionR
 
   const { data: session } = await supabase
     .from("sessions")
-    .select("session_type, sport, status")
+    .select("session_type, sport, status, signup_open, signup_close")
     .eq("id", sessionId)
     .single();
 
   if (!session) return { error: "Session not found" };
   if (session.status === "cancelled") return { error: "Session is cancelled" };
+  if (!isSignupOpen(session)) return { error: "Sign-ups closed" };
 
   const sport = session.sport;
   const sportConfig = await getResolvedSportConfig(sport);
@@ -79,6 +83,10 @@ export async function signUpForSession(sessionId: string): Promise<SignupActionR
   if (!canSignup(tab, role)) {
     return { error: "You don't have permission to sign up for this session" };
   }
+  const prompt = tab.signupConfirmationDialog;
+  if (prompt && role <= prompt.maxRole && confirmedPrompt !== prompt.message) {
+    return { error: "Signup requirements changed. Refresh and confirm before signing up." };
+  }
 
   const { data: existingSignup } = await supabase
     .from("signups")
@@ -87,21 +95,17 @@ export async function signUpForSession(sessionId: string): Promise<SignupActionR
     .eq("user_id", user.id)
     .maybeSingle();
 
-  // Already actively signed up — return current placement
-  if (existingSignup?.status === "confirmed" || existingSignup?.status === "waitlisted") {
-    return {
-      success: true,
-      ...(await getSignupPlacement(supabase, sessionId, user.id, existingSignup.status)),
-    };
-  }
-
   let status: "confirmed" | "waitlisted";
-  try {
-    status = await atomicSignup(supabase, sessionId, user.id, existingSignup?.id);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "Could not complete signup";
-    if (msg.includes("duplicate") || msg.includes("23505")) return { error: "Already signed up" };
-    return { error: msg };
+  if (existingSignup?.status === "confirmed" || existingSignup?.status === "waitlisted") {
+    status = existingSignup.status;
+  } else {
+    try {
+      status = await atomicSignup(supabase, sessionId, user.id, existingSignup?.id);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not complete signup";
+      if (msg.includes("duplicate") || msg.includes("23505")) return { error: "Already signed up" };
+      return { error: msg };
+    }
   }
 
   revalidatePath(getSessionPath(sport, sessionId));
@@ -168,12 +172,13 @@ export async function declineSession(sessionId: string): Promise<CancelSignupRes
 
   const { data: session } = await supabase
     .from("sessions")
-    .select("session_type, sport")
+    .select("session_type, sport, status, signup_open, signup_close")
     .eq("id", sessionId)
     .single();
 
   if (!session) return { error: "Session not found" };
 
+  if (session.status === "cancelled" || !isSignupOpen(session)) return { error: "Sign-ups closed" };
   const sport = session.sport;
   const sportConfig = await getResolvedSportConfig(sport);
   if (!sportConfig) return { error: "Sport config not found" };

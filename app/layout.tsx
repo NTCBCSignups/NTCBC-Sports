@@ -5,6 +5,11 @@ import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/sonner";
 import LogoutBoundary from "@/components/sports/logout-boundary";
 import { RouteNavigation } from "@/components/sports/route-navigation";
+import AuthButton from "@/components/sports/auth-button";
+import { ChangelogWidget } from "@/components/sports/changelog-widget";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { CHANGELOG } from "@/config/changelog";
+import { getUser } from "@/lib/supabase/user";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PaletteProvider } from "@/components/palette-provider";
 import { PALETTE_SCRIPT } from "@/lib/palette";
@@ -27,11 +32,12 @@ export const metadata: Metadata = {
   description: "Sign-ups for NTCBC Programs",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getUser();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -58,7 +64,24 @@ export default function RootLayout({
             <div className="min-h-screen bg-background">
               <SakuraDecor />
               <div className="container mx-auto px-4 py-8">
-                <RouteNavigation>{children}</RouteNavigation>
+                <RouteNavigation
+                  viewer={user?.id ?? null}
+                  headerActions={
+                    <>
+                      {user && (
+                        <ChangelogWidget
+                          key={user.id}
+                          userId={user.id}
+                          entries={CHANGELOG.slice(0, 10)}
+                        />
+                      )}
+                      <ThemeToggle />
+                      <AuthButton user={user} />
+                    </>
+                  }
+                >
+                  {children}
+                </RouteNavigation>
               </div>
             </div>
             <Toaster />

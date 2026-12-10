@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Lock } from "lucide-react";
@@ -25,7 +25,7 @@ import type { SignupStatus } from "@/lib/supabase/types";
 import type { SignupConfirmationDialog } from "@/config/config-resolver";
 import { feedback, toastClasses } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { useForgetSessionDetail } from "@/components/sports/session/session-preview";
+import { useSessionDetailCache } from "@/components/sports/session/session-preview";
 
 type ActiveSignupStatus = SignupPlacement["status"];
 
@@ -67,26 +67,37 @@ export default function SignupButton({
   buttonClassName,
 }: SignupButtonProps) {
   const router = useRouter();
-  const forgetDetail = useForgetSessionDetail();
+  const cache = useSessionDetailCache();
   const [pending, setPending] = useState(false);
   const [localStatus, setLocalStatus] = useState(userSignupStatus);
   const [error, setError] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showRejectedMessage, setShowRejectedMessage] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  function reportError(message: string) {
+    if (mounted.current) setError(message);
+    else toast.error(message);
+  }
 
   const handleSignup = async () => {
     setPending(true);
     setError(null);
-    const result = await signUpForSession(sessionId);
+    const result = await signUpForSession(sessionId, signupConfirmationDialog?.message);
     if ("error" in result) {
-      setError(result.error);
+      reportError(result.error);
     } else {
-      forgetDetail(sessionId);
       setLocalStatus(result.status);
+      cache?.recordSignup(sessionId, result.status);
       toast(signupMessage(result), {
         className: signupToastClassByStatus[result.status],
       });
-      router.refresh();
     }
     setPending(false);
   };
@@ -110,9 +121,9 @@ export default function SignupButton({
     setError(null);
     const result = await cancelSignup(sessionId);
     if ("error" in result) {
-      setError(result.error);
+      reportError(result.error);
     } else {
-      forgetDetail(sessionId);
+      cache?.recordSignup(sessionId, "cancelled");
       setLocalStatus("cancelled");
       toast("Response removed.");
       router.refresh();
@@ -125,9 +136,9 @@ export default function SignupButton({
     setError(null);
     const result = await declineSession(sessionId);
     if ("error" in result) {
-      setError(result.error);
+      reportError(result.error);
     } else {
-      forgetDetail(sessionId);
+      cache?.recordSignup(sessionId, "declined");
       setLocalStatus("declined");
       toast("Marked as unable to join.");
       router.refresh();
