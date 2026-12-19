@@ -63,7 +63,9 @@ Signing out removes saved browsing data. Guests can reload public session detail
 through the end of the session day in Toronto. Guest snapshots exclude rosters,
 membership, editor data and facilitator-only devotional items.
 During browsing, a small spinner next to **NTCBC Signups** indicates pending data
-without putting loading text in the content. The public catalog has a five-minute
+without putting loading text in the content. It can appear during both navigation
+and a background refresh; freshness windows do not limit how long a request can take.
+The public catalog has a five-minute
 freshness window; schedule cards have a 30-second window. A hard reload still
 requests fresh data, showing eligible device snapshots during the request.
 If no roster is cached, a visible schedule count of zero can preview the

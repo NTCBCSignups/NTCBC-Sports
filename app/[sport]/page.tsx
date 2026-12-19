@@ -33,12 +33,12 @@ async function LiveSchedule({
   query: ScheduleQuery;
 }) {
   const fetchedAt = Date.now();
-  const config = await getResolvedSportConfig(sport);
-  if (!config) notFound();
-  const [role, sessions] = await Promise.all([
+  const [config, role, sessions] = await Promise.all([
+    getResolvedSportConfig(sport),
     userId ? getCachedUserSportRole(userId, sport).then((r) => r.role) : Role.anon,
     getUpcomingSessions(sport),
   ]);
+  if (!config) notFound();
   const [requestStatus, statuses] = await Promise.all([
     userId && config.tabs.some((tab) => getFirstUnmetLevel(tab, role))
       ? getUserAccessRequestStatus(userId, sport)
