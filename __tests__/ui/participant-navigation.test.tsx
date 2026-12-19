@@ -25,6 +25,7 @@ import {
 } from "@/lib/schedule-snapshot";
 import {
   SaveSchedule,
+  ScheduleRoute,
   StoredSchedule,
   StoredSessionCard,
   StoredSignupCounts,
@@ -40,6 +41,7 @@ import {
 } from "@/components/sports/session/session-preview";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+const route = vi.hoisted(() => ({ pathname: "/volleyball" }));
 const requestHeaders = vi.hoisted(() => new Headers());
 vi.mock("@/lib/actions/signups", () => ({ signUpForSession: vi.fn() }));
 vi.mock("@/lib/actions/sessions", async (original) => ({
@@ -50,7 +52,7 @@ vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useParams: () => ({ id: "selected" }),
-  usePathname: () => "/volleyball",
+  usePathname: () => route.pathname,
   useSearchParams: () => new URLSearchParams("tab=practice"),
 }));
 vi.mock("@/components/sports/session/session-view-section", () => ({
@@ -74,6 +76,9 @@ vi.mock("next/link", () => ({
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+  route.pathname = "/volleyball";
   vi.useRealTimers();
   router.refresh.mockClear();
   router.push.mockReset();
@@ -233,6 +238,66 @@ function practiceCard(overrides: Partial<ScheduleCard> = {}): ScheduleCard {
     ...overrides,
   };
 }
+
+it("shows the history entry's schedule before popstate completes, without recentering on a card", () => {
+  vi.useFakeTimers({ toFake: ["Date", "requestAnimationFrame", "cancelAnimationFrame"] });
+  vi.setSystemTime(new Date("2026-07-18T12:00Z"));
+  const game = { ...practice, value: "game", label: "Game" };
+  const snapshot = {
+    sportLabel: "Volleyball",
+    userId: "viewer",
+    requestStatus: null,
+    role: Role.user,
+    tabs: [practice, game],
+    cards: [practiceCard({ session_type: "game", title: "Cached match" })],
+    expiresAt: null,
+  };
+  render(
+    <SaveSchedule storageKey={scheduleKey("volleyball", "viewer")} snapshot={snapshot} />,
+  ).unmount();
+  route.pathname = "/volleyball/session/1";
+  window.history.replaceState({}, "", route.pathname);
+  sessionStorage.setItem(
+    "last-session:volleyball",
+    JSON.stringify({ sessionId: "1", tab: "game" }),
+  );
+  const { rerender } = render(
+    <RouteNavigation viewer="viewer">
+      <h1>Session detail</h1>
+    </RouteNavigation>,
+  );
+  const observed = vi.fn(() => ({
+    card: screen.queryByRole("link", { name: "View Cached match details" }),
+    detail: screen.queryByRole("heading", { name: "Session detail" }),
+    lastSession: sessionStorage.getItem("last-session:volleyball"),
+  }));
+  window.addEventListener("popstate", observed, { once: true });
+  const state = { participantScheduleScrollY: 680 };
+  window.history.replaceState(state, "", "/volleyball?tab=game");
+  fireEvent.popState(window, { state });
+  expect(observed).toHaveBeenCalledOnce();
+  expect(router.push).not.toHaveBeenCalled();
+
+  const card = screen.getByRole("link", { name: "View Cached match details" });
+  expect(observed.mock.results[0]?.value).toEqual({ card, detail: null, lastSession: null });
+  route.pathname = "/volleyball";
+  rerender(
+    <RouteNavigation viewer="viewer">
+      <ScheduleRoute
+        sport="volleyball"
+        userId="viewer"
+        live={{ snapshot, query: { tab: "game" } }}
+      />
+    </RouteNavigation>,
+  );
+  expect(screen.getByRole("link", { name: "View Cached match details" })).toBe(card);
+  expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+  const scroll = vi.spyOn(window, "scrollTo");
+  vi.advanceTimersToNextFrame();
+  const calls = [...scroll.mock.calls];
+  scroll.mockRestore();
+  expect(calls).toEqual([[{ top: 680, behavior: "instant" }]]);
+});
 
 it("shows sessions in the requested, configured, or automatic schedule tab", () => {
   const game = { ...practice, value: "game" };

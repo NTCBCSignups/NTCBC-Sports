@@ -155,12 +155,14 @@ export function StoredSchedule({
   userId,
   destinationSearch,
   onSelectTab,
+  historyRestore,
   live,
 }: {
   sport: string;
   userId: string | null;
   destinationSearch?: string;
   onSelectTab?: (value: string) => void;
+  historyRestore?: boolean;
   live?: { snapshot: SavedSchedule; query: ScheduleQuery };
 }) {
   const stored = useStoredSchedule(scheduleKey(sport, userId), live?.snapshot);
@@ -184,6 +186,7 @@ export function StoredSchedule({
           }
         }
         onSelectTab={onSelectTab}
+        historyRestore={historyRestore}
       />
     </>
   );

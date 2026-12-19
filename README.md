@@ -80,6 +80,9 @@ live access and data are checked. Saved and live schedules omit dates before
 today in Toronto. When a signup opens, the schedule stays visible and rechecks;
 the affected count is withheld until refreshed. Successful membership requests,
 re-requests and dismissals update that viewer's saved banners for the sport.
+Browser Back restores a saved schedule on the history event so scrolling can
+resume without waiting for the live route. It keeps the scroll position from
+before opening a session instead of centering the last-opened card.
 If browser storage is full, the tab can retain up to 20 schedule previews in memory.
 Pages older
 than 30 seconds recheck on entry, focus or reconnect; idle pages do not poll.

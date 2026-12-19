@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import SessionTabPills from "@/components/sports/session/session-tab-pills";
@@ -17,7 +17,7 @@ interface SessionFilterProps {
   scrollTo?: string;
   sport: string;
   showFilters?: boolean;
-  restoreScroll?: boolean;
+  scrollRestoration: "browser" | "pending" | "session";
   onSelectTab?: (value: string) => void;
 }
 
@@ -27,7 +27,7 @@ export default function SessionFilter({
   scrollTo,
   sport,
   showFilters = true,
-  restoreScroll = true,
+  scrollRestoration,
   onSelectTab,
 }: SessionFilterProps) {
   const searchParams = useSearchParams();
@@ -38,8 +38,18 @@ export default function SessionFilter({
     setValue(defaultValue);
   }, [defaultValue]);
 
+  useLayoutEffect(() => {
+    if (scrollRestoration !== "browser") return;
+    didRestoreScroll.current = true;
+    try {
+      sessionStorage.removeItem(`last-session:${sport}`);
+    } catch (error) {
+      console.warn("Could not clear the last session scroll target", error);
+    }
+  }, [scrollRestoration, sport]);
+
   useEffect(() => {
-    if (!restoreScroll || didRestoreScroll.current) return;
+    if (scrollRestoration !== "session" || didRestoreScroll.current) return;
     didRestoreScroll.current = true;
 
     const scrollSessionId = (() => {
@@ -65,13 +75,14 @@ export default function SessionFilter({
 
     if (!scrollSessionId) return;
 
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       const el = document.getElementById(`session-${scrollSessionId}`);
       if (el) {
         el.scrollIntoView({ block: "center" });
       }
     });
-  }, [scrollTo, sport, value, restoreScroll]);
+    return () => cancelAnimationFrame(frame);
+  }, [scrollTo, sport, value, scrollRestoration]);
 
   const handleChange = (next: string) => {
     setValue(next);

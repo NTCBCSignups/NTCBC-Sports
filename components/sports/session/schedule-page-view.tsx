@@ -35,12 +35,14 @@ export default function SchedulePageView({
   query,
   live = false,
   onSelectTab,
+  historyRestore = false,
 }: {
   snapshot: SavedSchedule;
   sport: string;
   query: ScheduleQuery;
   live?: boolean;
   onSelectTab?: (value: string) => void;
+  historyRestore?: boolean;
 }) {
   const { sportLabel, description, organizers, userId, role, tabs, notes, waiverLink } = snapshot;
   const today = getTodayInSportTimezone();
@@ -192,7 +194,7 @@ export default function SchedulePageView({
         options={options}
         scrollTo={query.session}
         onSelectTab={onSelectTab}
-        restoreScroll={!onSelectTab}
+        scrollRestoration={historyRestore ? "browser" : onSelectTab ? "pending" : "session"}
       />
     </SportPageShell>
   );

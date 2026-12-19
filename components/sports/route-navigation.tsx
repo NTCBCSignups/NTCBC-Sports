@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { flushSync } from "react-dom";
 import LayoutHeader from "./layout-header";
 import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useState,
   useTransition,
   type ComponentProps,
@@ -27,6 +29,22 @@ import { scheduleKey } from "@/lib/schedule-snapshot";
 const NavigateContext = createContext<((url: URL) => void) | null>(null);
 const PendingPath = createContext<string | null>(null);
 
+function scheduleSport(path: string) {
+  return path !== "/changelog" && /^\/([^/]+)\/?$/.exec(path)?.[1];
+}
+
+export function rememberScheduleScroll(sport: string) {
+  if (scheduleSport(window.location.pathname) !== sport) return;
+  try {
+    window.history.replaceState(
+      { ...window.history.state, participantScheduleScrollY: window.scrollY },
+      "",
+    );
+  } catch (error) {
+    console.warn("Could not save the schedule scroll position", error);
+  }
+}
+
 export function RouteNavigation({
   children,
   viewer = null,
@@ -39,18 +57,46 @@ export function RouteNavigation({
   const router = useRouter();
   const pathname = usePathname();
   const [destination, setDestination] = useState<URL | null>(null);
+  const [historyDestination, setHistoryDestination] = useState<URL | null>(null);
   const [pending, startTransition] = useTransition();
   const navigate = useCallback(
     (url: URL) => {
+      setHistoryDestination(null);
       setDestination(url);
       startTransition(() => router.push(url.pathname + url.search + url.hash));
     },
     [router],
   );
-  const preview = pending ? destination : null;
+  useLayoutEffect(() => {
+    function restore(event: PopStateEvent) {
+      const target = new URL(window.location.href);
+      const schedule = event.state && scheduleSport(target.pathname);
+      // The browser can restore its scroll offset as soon as popstate returns.
+      flushSync(() => {
+        setDestination(null);
+        setHistoryDestination(schedule ? target : null);
+      });
+      const scrollY = event.state?.participantScheduleScrollY;
+      if (schedule && typeof scrollY === "number" && Number.isFinite(scrollY)) {
+        // The session preview can shrink the page before the browser records its scroll offset.
+        requestAnimationFrame(() => {
+          if (window.location.href === target.href)
+            window.scrollTo({ top: scrollY, behavior: "instant" });
+        });
+      }
+    }
+    window.addEventListener("popstate", restore, true);
+    return () => window.removeEventListener("popstate", restore, true);
+  }, []);
+  useLayoutEffect(() => {
+    if (historyDestination?.pathname === pathname) setHistoryDestination(null);
+  }, [historyDestination, pathname]);
+
+  const historyPreview = historyDestination && historyDestination.pathname !== pathname;
+  const preview = historyPreview ? historyDestination : pending ? destination : null;
   const [frame, setFrame] = useState<ComponentProps<typeof ScheduleRoute> | null>(null);
   const path = preview?.pathname ?? pathname;
-  const sport = path !== "/changelog" && /^\/([^/]+)\/?$/.exec(path)?.[1];
+  const sport = scheduleSport(path);
   const current =
     !preview && frame && frame.sport === sport && frame.userId === viewer ? frame : null;
   const session = preview && /^\/([^/]+)\/session\/([^/]+)\/?$/.exec(preview.pathname);
@@ -80,14 +126,15 @@ export function RouteNavigation({
           ) : !sport ? (
             <BlankNavigation />
           ) : null)}
-        {sport && (preview || current || destination?.pathname === path) && (
-          <div hidden={!preview && !current}>
+        {sport && (preview || current || historyDestination || destination?.pathname === path) && (
+          <div hidden={!preview && !current && !historyDestination}>
             <SessionPreviewProvider key={scheduleKey(sport, viewer)} sport={sport} userId={viewer}>
               <StoredSchedule
                 userId={viewer}
                 sport={sport}
                 live={current?.live}
-                destinationSearch={preview?.search}
+                destinationSearch={(preview ?? historyDestination)?.search}
+                historyRestore={!!historyDestination}
                 onSelectTab={
                   preview
                     ? (value) => {
