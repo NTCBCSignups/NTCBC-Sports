@@ -27,6 +27,7 @@ import {
 import { scheduleKey } from "@/lib/schedule-snapshot";
 import { participantScrollY, useParticipantScroll } from "./participant-scroll";
 
+type Navigation = { url: URL; restore: boolean; source: "link" | "history" };
 const NavigateContext = createContext<((url: URL, custom?: boolean) => void) | null>(null);
 const PendingPath = createContext<string | null>(null);
 
@@ -45,14 +46,20 @@ export function RouteNavigation({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [destination, setDestination] = useState<URL | null>(null);
-  const [historyDestination, setHistoryDestination] = useState<URL | null>(null);
+  const [navigation, setNavigation] = useState<Navigation | null>(null);
   const [pending, startTransition] = useTransition();
   const { leave, restore, cancel } = useParticipantScroll(pathname);
+  const preview =
+    navigation && (navigation.source === "history" ? navigation.url.pathname !== pathname : pending)
+      ? navigation.url
+      : null;
   const navigate = useCallback(
     (url: URL, custom = false) => {
-      const y = leave(url);
-      if (custom) return;
+      const y = leave(url, preview ?? undefined);
+      if (custom) {
+        setNavigation(null);
+        return;
+      }
       const sport = scheduleSport(url.pathname);
       const returning =
         sport &&
@@ -61,24 +68,22 @@ export function RouteNavigation({
       if (returning && !url.search) {
         url.searchParams.set("tab", returning);
       }
-      if (y !== undefined) {
-        flushSync(() => {
-          setDestination(null);
-          setHistoryDestination(url);
-        });
+      const push = () => {
+        setNavigation({ url, source: "link", restore: y !== undefined });
+        startTransition(() =>
+          router.push(
+            url.pathname + url.search + url.hash,
+            y !== undefined ? { scroll: false } : undefined,
+          ),
+        );
+      };
+      if (y === undefined) push();
+      else {
+        flushSync(push);
         restore(y);
-      } else {
-        setHistoryDestination(null);
-        setDestination(url);
       }
-      startTransition(() =>
-        router.push(
-          url.pathname + url.search + url.hash,
-          y !== undefined ? { scroll: false } : undefined,
-        ),
-      );
     },
-    [router, leave, restore],
+    [router, leave, restore, preview],
   );
   useLayoutEffect(() => {
     function onHistory(event: PopStateEvent) {
@@ -87,8 +92,7 @@ export function RouteNavigation({
       const y = participantScrollY(event.state);
       // The browser can restore its scroll offset as soon as popstate returns.
       flushSync(() => {
-        setDestination(null);
-        setHistoryDestination(y !== undefined ? target : null);
+        setNavigation(y !== undefined ? { url: target, source: "history", restore: true } : null);
       });
       if (y !== undefined) restore(y);
     }
@@ -96,11 +100,8 @@ export function RouteNavigation({
     return () => window.removeEventListener("popstate", onHistory, true);
   }, [cancel, restore]);
   useLayoutEffect(() => {
-    if (historyDestination?.pathname === pathname) setHistoryDestination(null);
-  }, [historyDestination, pathname]);
-
-  const historyPreview = historyDestination && historyDestination.pathname !== pathname;
-  const preview = historyPreview ? historyDestination : pending ? destination : null;
+    if (navigation && !preview) setNavigation(null);
+  }, [navigation, preview]);
   const [frame, setFrame] = useState<ComponentProps<typeof ScheduleRoute> | null>(null);
   const path = preview?.pathname ?? pathname;
   const sport = scheduleSport(path);
@@ -109,7 +110,7 @@ export function RouteNavigation({
   const current =
     !preview && frame && frame.sport === sport && frame.userId === viewer ? frame : null;
   const mountedSport =
-    sport && (preview || current || historyDestination)
+    sport && (preview || current || navigation?.url.pathname === path)
       ? sport
       : detail?.[1] === lastSchedule
         ? lastSchedule
@@ -155,8 +156,8 @@ export function RouteNavigation({
                 sport={mountedSport}
                 inactive={!sport}
                 live={current?.live}
-                destinationSearch={sport ? (preview ?? historyDestination)?.search : undefined}
-                historyRestore={!!historyDestination}
+                destinationSearch={sport ? preview?.search : undefined}
+                historyRestore={navigation?.restore}
                 onSelectTab={
                   preview
                     ? (value) => {
@@ -187,7 +188,7 @@ export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof 
       {...props}
       href={href}
       onNavigate={(event) => {
-        if (onNavigate) {
+        if (onNavigate && !pendingPath) {
           if (typeof href === "string") navigate?.(new URL(href, window.location.href), true);
           return onNavigate(event);
         }

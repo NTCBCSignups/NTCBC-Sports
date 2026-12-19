@@ -87,7 +87,9 @@ rendering a preview. Home, schedules, session details, personal statistics and
 the changelog share this behavior. Back restores the offset against the preview
 when possible. If the page is too short, restoration waits for content to grow
 and stops on user input. Returning directly to a parent via a breadcrumb also
-preserves its query (including the schedule tab) and scroll position.
+preserves its query (including the schedule tab) and scroll position, even
+after a session reload. Selecting a card in a pending schedule preview
+supersedes the pending navigation rather than waiting for the schedule.
 While a session is open, its originating schedule stays mounted but inert, with
 countdowns paused. Back can reveal the existing cards rather than rebuilding
 the list. Leaving that sport or changing viewers discards the retained list.

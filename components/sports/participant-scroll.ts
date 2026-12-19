@@ -12,27 +12,42 @@ export function participantScrollY(state: unknown) {
   if (typeof y === "number" && Number.isFinite(y) && y >= 0) return y;
 }
 
+export function replaceParticipantUrl(url: URL | string) {
+  // Next supplies its own router state when changing the URL in place.
+  const { participantParent } = window.history.state ?? {};
+  window.history.replaceState({ participantParent }, "", url);
+}
+
 export function useParticipantScroll(pathname: string) {
-  const previous = useRef<{ from: URL; to: string; y: number } | null>(null);
+  const parent = useRef<{ path: string; search: string; to: string; y: number } | null>(null);
   const pending = useRef<AbortController | null>(null);
 
   useLayoutEffect(() => {
     // pushState inherits the outgoing entry's manual restoration mode.
     if (participantPage(pathname)) window.history.scrollRestoration = "auto";
+    const entry = parent.current;
+    parent.current = null;
+    if (entry?.to !== pathname) return;
+    try {
+      // Keep the breadcrumb target on this entry across reloads and history traversal.
+      window.history.replaceState({ ...window.history.state, participantParent: entry }, "");
+    } catch (error) {
+      console.warn("Could not save the participant return position", error);
+    }
   }, [pathname]);
 
   const cancel = useCallback(() => {
     pending.current?.abort();
     pending.current = null;
-    previous.current = null;
+    parent.current = null;
   }, []);
 
   useLayoutEffect(() => cancel, [cancel]);
 
   const leave = useCallback(
-    (target: URL) => {
-      const from = new URL(window.location.href);
-      const last = previous.current;
+    (target: URL, preview?: URL) => {
+      const from = preview ?? new URL(window.location.href);
+      const last = window.history.state?.participantParent;
       cancel();
       if (
         target.origin !== from.origin ||
@@ -42,7 +57,11 @@ export function useParticipantScroll(pathname: string) {
       )
         return;
       const y = window.scrollY;
-      previous.current = { from, to: target.pathname, y };
+      if (from.pathname === "/" || target.pathname.startsWith(`${from.pathname}/`)) {
+        parent.current = { path: from.pathname, search: from.search, to: target.pathname, y };
+      }
+      // A preview hasn't committed its own history entry yet.
+      if (preview) return;
       try {
         // Save before the preview can shrink the outgoing document and clamp its offset.
         window.history.replaceState({ ...window.history.state, participantScrollY: y }, "");
@@ -52,11 +71,15 @@ export function useParticipantScroll(pathname: string) {
       }
       if (
         last?.to === from.pathname &&
-        last.from.pathname === target.pathname &&
+        last.path === target.pathname &&
+        typeof last.search === "string" &&
+        typeof last.y === "number" &&
+        Number.isFinite(last.y) &&
+        last.y >= 0 &&
         !target.search &&
         (target.pathname === "/" || from.pathname.startsWith(`${target.pathname}/`))
       ) {
-        target.search = last.from.search;
+        target.search = last.search;
         return last.y;
       }
     },

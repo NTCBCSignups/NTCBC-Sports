@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
+  useRef,
   useState,
   useTransition,
   type Dispatch,
@@ -55,6 +56,9 @@ function onOpening(expiresAt: number | null, expire: () => void) {
   return () => clearTimeout(timer);
 }
 
+// Reuse the exact bytes already written by SaveSchedule when a retained list reopens.
+const serializedSchedules = new WeakMap<SavedSchedule, string>();
+
 export function SaveSchedule({
   storageKey,
   snapshot,
@@ -65,7 +69,9 @@ export function SaveSchedule({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   useLayoutEffect(() => {
-    writeSchedule(storageKey, JSON.stringify(snapshot));
+    const raw = JSON.stringify(snapshot);
+    writeSchedule(storageKey, raw);
+    serializedSchedules.set(snapshot, raw);
     return onOpening(snapshot.expiresAt, () => startTransition(() => router.refresh()));
   }, [storageKey, snapshot, router]);
   return pending ? <BrowsePending /> : null;
@@ -73,12 +79,21 @@ export function SaveSchedule({
 
 function useStoredSchedule(storageKey: string, live?: SavedSchedule, inactive = false) {
   const [stored, setStored] = useState<SavedSchedule>();
+  const last = useRef<SavedSchedule | undefined>(undefined);
   useLayoutEffect(() => {
     if (inactive) return;
     try {
       const raw = live ? null : readSchedule(storageKey);
-      const snapshot: SavedSchedule | undefined =
-        live ?? (raw ? savedSchedule.parse(JSON.parse(raw)) : undefined);
+      let snapshot = live;
+      if (raw) {
+        const previous = last.current;
+        if (previous && serializedSchedules.get(previous) === raw) snapshot = previous;
+        else {
+          snapshot = savedSchedule.parse(JSON.parse(raw));
+          serializedSchedules.set(snapshot, raw);
+        }
+      }
+      last.current = snapshot;
       if (!snapshot) {
         setStored(undefined);
         return;
@@ -88,12 +103,7 @@ function useStoredSchedule(storageKey: string, live?: SavedSchedule, inactive = 
         const now = Date.now();
         const opening = snapshot.expiresAt;
         if (opening === null || now < opening) {
-          setStored((previous) => {
-            if (!previous || previous === snapshot) return snapshot;
-            return JSON.stringify(previous) === (raw ?? JSON.stringify(snapshot))
-              ? previous
-              : snapshot;
-          });
+          setStored(snapshot);
         } else
           setStored({
             ...snapshot,

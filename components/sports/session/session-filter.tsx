@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import SessionTabPills from "@/components/sports/session/session-tab-pills";
+import { replaceParticipantUrl } from "../participant-scroll";
 
 interface FilterOption {
   value: string;
@@ -56,7 +57,7 @@ export default function SessionFilter({
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
     params.delete("highlight");
-    window.history.replaceState(null, "", `?${params.toString()}`);
+    replaceParticipantUrl(`?${params.toString()}`);
   };
 
   return (

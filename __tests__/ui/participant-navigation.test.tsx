@@ -372,6 +372,65 @@ it("shows the history entry's schedule before popstate completes, without recent
   expect(calls).toEqual([[{ top: 680, behavior: "instant" }]]);
 });
 
+it("restores the originating schedule after reloading a session", () => {
+  window.history.replaceState({}, "", "/volleyball?tab=game");
+  window.scrollTo(0, 732);
+  const view = render(
+    <RouteNavigation>
+      <RouteLink href="/volleyball/session/1?fromTab=game">Open match</RouteLink>
+    </RouteNavigation>,
+  );
+  fireEvent.click(screen.getByText("Open match"));
+  route.pathname = "/volleyball/session/1";
+  window.history.pushState({}, "", `${route.pathname}?fromTab=game`);
+  view.rerender(<RouteNavigation>Match</RouteNavigation>);
+  view.unmount();
+  window.scrollTo(0, 0);
+  render(
+    <RouteNavigation>
+      <RouteLink href="/volleyball">Schedule</RouteLink>
+    </RouteNavigation>,
+  );
+  fireEvent.click(screen.getByText("Schedule"));
+  expect(router.push).toHaveBeenLastCalledWith("/volleyball?tab=game", { scroll: false });
+  expect(window.scrollY).toBe(732);
+});
+
+it("lets a second session supersede a pending schedule return", async () => {
+  vi.setSystemTime(new Date("2026-07-18T12:00Z"));
+  render(
+    <SaveSchedule
+      storageKey={scheduleKey("volleyball", "viewer")}
+      snapshot={{
+        sportLabel: "Volleyball",
+        userId: "viewer",
+        requestStatus: null,
+        role: Role.user,
+        tabs: [practice],
+        cards: [practiceCard({ id: "2", title: "Next match" })],
+        expiresAt: null,
+      }}
+    />,
+  ).unmount();
+  route.pathname = "/volleyball/session/1";
+  window.history.replaceState({}, "", route.pathname);
+  const { rerender } = render(<RouteNavigation viewer="viewer">First session</RouteNavigation>);
+  const state = { participantScrollY: 200 };
+  window.history.replaceState(state, "", "/volleyball?tab=practice");
+  fireEvent.popState(window, { state });
+  fireEvent.click(screen.getByRole("link", { name: "View Next match details" }));
+  expect(router.push.mock.calls.at(-1)?.[0]).toBe("/volleyball/session/2?fromTab=practice");
+  route.pathname = "/volleyball/session/2";
+  window.history.pushState({}, "", `${route.pathname}?fromTab=practice`);
+  rerender(
+    <RouteNavigation viewer="viewer">
+      <h1>Second session</h1>
+    </RouteNavigation>,
+  );
+  await screen.findByRole("heading", { name: "Second session" });
+  expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+});
+
 it("shows sessions in the requested, configured, or automatic schedule tab", () => {
   const game = { ...practice, value: "game" };
   const cards = [{ session: practiceCard(), tab: practice }];
