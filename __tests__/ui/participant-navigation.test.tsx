@@ -317,13 +317,27 @@ it("shows the history entry's schedule before popstate completes, without recent
   render(
     <SaveSchedule storageKey={scheduleKey("volleyball", "viewer")} snapshot={snapshot} />,
   ).unmount();
-  route.pathname = "/volleyball/session/1";
-  window.history.replaceState({}, "", route.pathname);
+  window.history.replaceState({}, "", "/volleyball?tab=game");
   const { rerender } = render(
+    <RouteNavigation viewer="viewer">
+      <ScheduleRoute
+        sport="volleyball"
+        userId="viewer"
+        live={{ snapshot, query: { tab: "game" } }}
+      />
+    </RouteNavigation>,
+  );
+  const card = screen.getByRole("link", { name: "View Cached match details" });
+  route.pathname = "/volleyball/session/1";
+  window.history.pushState({}, "", `${route.pathname}?fromTab=game`);
+  rerender(
     <RouteNavigation viewer="viewer">
       <h1>Session detail</h1>
     </RouteNavigation>,
   );
+  expect(card.isConnected).toBe(true);
+  expect(card.closest("[inert]")).not.toBeNull();
+  expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
   const observed = vi.fn(() => ({
     card: screen.queryByRole("link", { name: "View Cached match details" }),
     detail: screen.queryByRole("heading", { name: "Session detail" }),
@@ -337,7 +351,8 @@ it("shows the history entry's schedule before popstate completes, without recent
   expect(observed).toHaveBeenCalledOnce();
   expect(router.push).not.toHaveBeenCalled();
 
-  const card = screen.getByRole("link", { name: "View Cached match details" });
+  expect(card.closest("[inert]")).toBeNull();
+  expect(observed.mock.results[0]?.value.card).toBe(card);
   expect(observed.mock.results[0]?.value).toEqual({ card, detail: null });
   route.pathname = "/volleyball";
   rerender(

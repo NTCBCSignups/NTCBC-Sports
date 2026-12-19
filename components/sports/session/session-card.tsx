@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import ParticipantLink from "@/components/sports/participant-link";
 import { useSelectSessionPreview, useWarmSessionDetails } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,6 +53,7 @@ export function SessionCardGrid({
           tab={tab}
           highlighted={session.id === highlight}
           userSignupStatus={session.signupStatus}
+          open={isSignupOpen(session)}
         />
       ))}
     </div>
@@ -74,7 +76,7 @@ function getSignupStatus(session: Pick<SportSession, "status" | "signup_open" | 
   return { label: "Open", variant: "default" };
 }
 
-export default function SessionCard({
+const SessionCard = memo(function SessionCard({
   session,
   tab,
   highlighted,
@@ -83,8 +85,8 @@ export default function SessionCard({
   userRole,
   sportLabel,
   organizers,
-}: SessionCardProps) {
-  const isOpen = isSignupOpen(session);
+  open: isOpen = isSignupOpen(session),
+}: SessionCardProps & { open?: boolean }) {
   const selectPreview = useSelectSessionPreview();
   const status = getSignupStatus(session);
   const canView = userRole === undefined || checkCanView(tab, userRole);
@@ -92,8 +94,8 @@ export default function SessionCard({
   const href = getSessionPath(session.sport, session.id, { fromTab: returnTab });
   const sessionTypeLabel = tab.label;
   const prefix = tab.defaultTitlePrefix ?? sessionTypeLabel;
-  const fallbackTitle = `${prefix}: ${formatDate(session.date, "short", true)}`;
-  const displayTitle = session.title || fallbackTitle;
+  const date = formatDate(session.date, "short", true);
+  const displayTitle = session.title || `${prefix}: ${date}`;
 
   const isCancelled = session.status === SESSION_STATUS.cancelled;
 
@@ -160,7 +162,7 @@ export default function SessionCard({
       <CardContent className="relative z-20 flex flex-1 flex-col space-y-1.5 text-sm text-muted-foreground pointer-events-none">
         <div className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 shrink-0" />
-          <span className="font-semibold">{formatDate(session.date, "short", true)}</span>
+          <span className="font-semibold">{date}</span>
         </div>
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 shrink-0" />
@@ -197,4 +199,6 @@ export default function SessionCard({
       {card}
     </div>
   );
-}
+});
+
+export default SessionCard;

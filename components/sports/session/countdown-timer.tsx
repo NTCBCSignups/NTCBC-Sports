@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowBigRight } from "lucide-react";
 import { accent } from "@/lib/styles";
+
+export const PauseCountdowns = createContext(false);
 
 interface CountdownTimerProps {
   openTime: string;
@@ -13,6 +15,7 @@ interface CountdownTimerProps {
 
 export default function CountdownTimer({ openTime, closeTime, isFormOpen }: CountdownTimerProps) {
   const router = useRouter();
+  const paused = useContext(PauseCountdowns);
   const [countdown, setCountdown] = useState<string>("");
   const [expired, setExpired] = useState(false);
 
@@ -54,7 +57,7 @@ export default function CountdownTimer({ openTime, closeTime, isFormOpen }: Coun
   );
 
   useEffect(() => {
-    if (alreadyPast) return;
+    if (paused || alreadyPast) return;
 
     setCountdown(calculateCountdown(targetTime));
     const interval = setInterval(() => {
@@ -62,7 +65,7 @@ export default function CountdownTimer({ openTime, closeTime, isFormOpen }: Coun
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [targetTime, alreadyPast, calculateCountdown]);
+  }, [targetTime, alreadyPast, calculateCountdown, paused]);
 
   if (isClosed || (alreadyPast && !expired)) {
     return (

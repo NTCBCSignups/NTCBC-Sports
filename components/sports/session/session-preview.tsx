@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -63,15 +64,18 @@ export function SessionPreviewProvider({
   const [frame, setFrame] = useState<Frame | null>(null);
   const routeId = useParams()?.id;
   const router = useRouter();
-  const open: NonNullable<React.ContextType<typeof SelectContext>> = (next, navigation) => {
-    select({
-      summary: next,
-      detail: details.get(next.id, navigation.role),
-      counts: navigation.counts,
-    });
-    navigation.preventDefault();
-    startNavigation(() => router.push(navigation.href));
-  };
+  const open = useCallback<NonNullable<React.ContextType<typeof SelectContext>>>(
+    (next, navigation) => {
+      select({
+        summary: next,
+        detail: details.get(next.id, navigation.role),
+        counts: navigation.counts,
+      });
+      navigation.preventDefault();
+      startNavigation(() => router.push(navigation.href));
+    },
+    [details, router],
+  );
   const selected = preview && (pending || routeId === preview.summary.id) ? preview : null;
   const current = !pending && frame?.id === routeId ? frame : null;
   useLayoutEffect(() => {

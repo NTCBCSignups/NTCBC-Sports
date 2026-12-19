@@ -21,6 +21,7 @@ import { readSchedule, writeSchedule } from "@/lib/sport-storage";
 import { getTodayInSportTimezone } from "@/lib/timezone";
 import { BlankNavigation, BrowsePending } from "../browse-progress";
 import SessionScreen from "./session-screen";
+import { PauseCountdowns } from "./countdown-timer";
 import { sessionSummary } from "@/lib/session-summary";
 import SchedulePageView, { type ScheduleQuery } from "./schedule-page-view";
 import { emptySignupPreview } from "../signup/signup-summary-header";
@@ -70,9 +71,10 @@ export function SaveSchedule({
   return pending ? <BrowsePending /> : null;
 }
 
-function useStoredSchedule(storageKey: string, live?: SavedSchedule) {
+function useStoredSchedule(storageKey: string, live?: SavedSchedule, inactive = false) {
   const [stored, setStored] = useState<SavedSchedule>();
   useLayoutEffect(() => {
+    if (inactive) return;
     try {
       const raw = live ? null : readSchedule(storageKey);
       const snapshot: SavedSchedule | undefined =
@@ -85,8 +87,14 @@ function useStoredSchedule(storageKey: string, live?: SavedSchedule) {
       const restore = () => {
         const now = Date.now();
         const opening = snapshot.expiresAt;
-        if (opening === null || now < opening) setStored(snapshot);
-        else
+        if (opening === null || now < opening) {
+          setStored((previous) => {
+            if (!previous || previous === snapshot) return snapshot;
+            return JSON.stringify(previous) === (raw ?? JSON.stringify(snapshot))
+              ? previous
+              : snapshot;
+          });
+        } else
           setStored({
             ...snapshot,
             cards: snapshot.cards.map((card) => {
@@ -101,7 +109,7 @@ function useStoredSchedule(storageKey: string, live?: SavedSchedule) {
     } catch (error) {
       console.warn("Could not restore schedule preview", error);
     }
-  }, [storageKey, live]);
+  }, [storageKey, live, inactive]);
   return stored;
 }
 
@@ -153,6 +161,7 @@ export function StoredSessionCard({
 export function StoredSchedule({
   sport,
   userId,
+  inactive = false,
   destinationSearch,
   onSelectTab,
   historyRestore,
@@ -160,33 +169,34 @@ export function StoredSchedule({
 }: {
   sport: string;
   userId: string | null;
+  inactive?: boolean;
   destinationSearch?: string;
   onSelectTab?: (value: string) => void;
   historyRestore?: boolean;
   live?: { snapshot: SavedSchedule; query: ScheduleQuery };
 }) {
-  const stored = useStoredSchedule(scheduleKey(sport, userId), live?.snapshot);
+  const stored = useStoredSchedule(scheduleKey(sport, userId), live?.snapshot, inactive);
   const routeParams = useSearchParams();
   const params =
     destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
   const snapshot = stored ?? live?.snapshot;
-  if (!snapshot || snapshot.userId !== userId) return <BlankNavigation />;
+  if (!snapshot || snapshot.userId !== userId) return inactive ? null : <BlankNavigation />;
   return (
-    <>
-      {!live && <BrowsePending />}
+    <PauseCountdowns.Provider value={inactive}>
+      {!live && !inactive && <BrowsePending />}
       <SchedulePageView
         sport={sport}
         live={!!live}
         snapshot={snapshot}
         query={{
-          tab: params.get("tab") ?? undefined,
+          tab: params.get(inactive ? "fromTab" : "tab") ?? undefined,
           session: params.get("session") ?? undefined,
           highlight: params.get("highlight") ?? undefined,
         }}
         onSelectTab={onSelectTab}
         historyRestore={historyRestore}
       />
-    </>
+    </PauseCountdowns.Provider>
   );
 }
 

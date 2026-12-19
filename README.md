@@ -88,6 +88,9 @@ the changelog share this behavior. Back restores the offset against the preview
 when possible. If the page is too short, restoration waits for content to grow
 and stops on user input. Returning directly to a parent via a breadcrumb also
 preserves its query (including the schedule tab) and scroll position.
+While a session is open, its originating schedule stays mounted but inert, with
+countdowns paused. Back can reveal the existing cards rather than rebuilding
+the list. Leaving that sport or changing viewers discards the retained list.
 If browser storage is full, the tab can retain up to 20 schedule previews in memory.
 Pages older
 than 30 seconds recheck on entry, focus or reconnect; idle pages do not poll.

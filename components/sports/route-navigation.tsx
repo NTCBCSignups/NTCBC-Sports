@@ -104,9 +104,18 @@ export function RouteNavigation({
   const [frame, setFrame] = useState<ComponentProps<typeof ScheduleRoute> | null>(null);
   const path = preview?.pathname ?? pathname;
   const sport = scheduleSport(path);
+  const [lastSchedule, setLastSchedule] = useState<string | null>(null);
+  const detail = /^\/([^/]+)\/session\/([^/]+)\/?$/.exec(path);
   const current =
     !preview && frame && frame.sport === sport && frame.userId === viewer ? frame : null;
-  const session = preview && /^\/([^/]+)\/session\/([^/]+)\/?$/.exec(preview.pathname);
+  const mountedSport =
+    sport && (preview || current || historyDestination)
+      ? sport
+      : detail?.[1] === lastSchedule
+        ? lastSchedule
+        : null;
+  if (lastSchedule !== mountedSport) setLastSchedule(mountedSport);
+  const session = preview && detail;
   return (
     <NavigateContext.Provider value={navigate}>
       <PendingPath.Provider value={preview?.pathname ?? null}>
@@ -133,14 +142,20 @@ export function RouteNavigation({
           ) : !sport ? (
             <BlankNavigation />
           ) : null)}
-        {sport && (preview || current || historyDestination || destination?.pathname === path) && (
-          <div hidden={!preview && !current && !historyDestination}>
-            <SessionPreviewProvider key={scheduleKey(sport, viewer)} sport={sport} userId={viewer}>
+        {/* Keep only the originating schedule laid out, outside the session's scroll height. */}
+        {mountedSport && (
+          <div inert={!sport} className={!sport ? "invisible h-0 overflow-clip" : undefined}>
+            <SessionPreviewProvider
+              key={scheduleKey(mountedSport, viewer)}
+              sport={mountedSport}
+              userId={viewer}
+            >
               <StoredSchedule
                 userId={viewer}
-                sport={sport}
+                sport={mountedSport}
+                inactive={!sport}
                 live={current?.live}
-                destinationSearch={(preview ?? historyDestination)?.search}
+                destinationSearch={sport ? (preview ?? historyDestination)?.search : undefined}
                 historyRestore={!!historyDestination}
                 onSelectTab={
                   preview
