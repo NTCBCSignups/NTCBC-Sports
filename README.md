@@ -84,7 +84,8 @@ the affected count is withheld until refreshed. Successful membership requests,
 re-requests and dismissals update that viewer's saved banners for the sport.
 Participant links save the outgoing history entry's scroll position before
 rendering a preview. Home, schedules, session details, personal statistics and
-the changelog share this behavior. Back restores the offset against the preview
+the changelog share this behavior. Opening a sport from Home starts at the top,
+even when the live schedule replaces a preview. Back restores the offset against the preview
 when possible. If the page is too short, restoration waits for content to grow
 and stops on user input. Returning directly to a parent via a breadcrumb also
 preserves its query (including the schedule tab) and scroll position, even

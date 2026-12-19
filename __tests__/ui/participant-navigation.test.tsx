@@ -242,6 +242,21 @@ function practiceCard(overrides: Partial<ScheduleCard> = {}): ScheduleCard {
   };
 }
 
+it("opens a sport at the top without letting Next scroll past the schedule", () => {
+  route.pathname = "/";
+  window.history.replaceState({}, "", "/");
+  window.scrollTo(0, 470);
+  render(
+    <RouteNavigation>
+      <RouteLink href="/volleyball">Volleyball</RouteLink>
+    </RouteNavigation>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Volleyball" }));
+  expect(window.history.state.participantScrollY).toBe(470);
+  expect(window.scrollY).toBe(0);
+  expect(router.push).toHaveBeenCalledWith("/volleyball", { scroll: false });
+});
+
 it.each([
   ["/", "/softball"],
   ["/changelog", "/"],
@@ -381,6 +396,7 @@ it("restores the originating schedule after reloading a session", () => {
     </RouteNavigation>,
   );
   fireEvent.click(screen.getByText("Open match"));
+  expect(window.scrollY).toBe(0);
   route.pathname = "/volleyball/session/1";
   window.history.pushState({}, "", `${route.pathname}?fromTab=game`);
   view.rerender(<RouteNavigation>Match</RouteNavigation>);

@@ -72,7 +72,7 @@ export function SessionPreviewProvider({
         counts: navigation.counts,
       });
       navigation.preventDefault();
-      startNavigation(() => router.push(navigation.href));
+      startNavigation(() => router.push(navigation.href, { scroll: false }));
     },
     [details, router],
   );

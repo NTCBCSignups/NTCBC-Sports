@@ -30,6 +30,7 @@ import { participantScrollY, useParticipantScroll } from "./participant-scroll";
 type Navigation = { url: URL; restore: boolean; source: "link" | "history" };
 const NavigateContext = createContext<((url: URL, custom?: boolean) => void) | null>(null);
 const PendingPath = createContext<string | null>(null);
+const sessionPath = /^\/([^/]+)\/session\/([^/]+)\/?$/;
 
 function scheduleSport(path: string) {
   return path !== "/changelog" && /^\/([^/]+)\/?$/.exec(path)?.[1];
@@ -56,11 +57,15 @@ export function RouteNavigation({
   const navigate = useCallback(
     (url: URL, custom = false) => {
       const y = leave(url, preview ?? undefined);
+      const sport = scheduleSport(url.pathname);
+      // Next's route element sits below the layout-owned schedule. Scrolling it
+      // into view would jump past every card when the live route arrives.
+      const startAtTop = !url.hash && (sport || sessionPath.test(url.pathname));
+      if (startAtTop && y === undefined && preview?.pathname !== url.pathname) restore(0);
       if (custom) {
         setNavigation(null);
         return;
       }
-      const sport = scheduleSport(url.pathname);
       const returning =
         sport &&
         window.location.pathname.startsWith(`/${sport}/session/`) &&
@@ -73,7 +78,7 @@ export function RouteNavigation({
         startTransition(() =>
           router.push(
             url.pathname + url.search + url.hash,
-            y !== undefined ? { scroll: false } : undefined,
+            startAtTop || y !== undefined ? { scroll: false } : undefined,
           ),
         );
       };
@@ -106,7 +111,7 @@ export function RouteNavigation({
   const path = preview?.pathname ?? pathname;
   const sport = scheduleSport(path);
   const [lastSchedule, setLastSchedule] = useState<string | null>(null);
-  const detail = /^\/([^/]+)\/session\/([^/]+)\/?$/.exec(path);
+  const detail = sessionPath.exec(path);
   const current =
     !preview && frame && frame.sport === sport && frame.userId === viewer ? frame : null;
   const mountedSport =
