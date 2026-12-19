@@ -178,13 +178,11 @@ export function StoredSchedule({
         sport={sport}
         live={!!live}
         snapshot={snapshot}
-        query={
-          live?.query ?? {
-            tab: params.get("tab") ?? undefined,
-            session: params.get("session") ?? undefined,
-            highlight: params.get("highlight") ?? undefined,
-          }
-        }
+        query={{
+          tab: params.get("tab") ?? undefined,
+          session: params.get("session") ?? undefined,
+          highlight: params.get("highlight") ?? undefined,
+        }}
         onSelectTab={onSelectTab}
         historyRestore={historyRestore}
       />

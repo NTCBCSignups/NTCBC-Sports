@@ -10,6 +10,7 @@ import EditViewsDialog, {
 import { Button } from "@/components/ui/button";
 import { BookOpen, Link as LinkIcon, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { participantScrollY } from "../participant-scroll";
 import {
   getSessionView,
   DEFAULT_VIEW_TYPE,
@@ -69,7 +70,10 @@ export default function SessionViewSection({
 
   // Scroll to section on mount if hash matches anchor
   useEffect(() => {
-    if (window.location.hash === `#${SECTION_ANCHOR}`) {
+    if (
+      window.location.hash === `#${SECTION_ANCHOR}` &&
+      participantScrollY(window.history.state) === undefined
+    ) {
       sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, []);

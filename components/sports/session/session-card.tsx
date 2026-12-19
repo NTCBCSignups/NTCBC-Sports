@@ -1,7 +1,6 @@
 "use client";
 
 import ParticipantLink from "@/components/sports/participant-link";
-import { rememberScheduleScroll } from "@/components/sports/route-navigation";
 import { useSelectSessionPreview, useWarmSessionDetails } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -117,7 +116,6 @@ export default function SessionCard({
             );
           }}
           onNavigate={(event) => {
-            if (returnTab) rememberScheduleScroll(session.sport);
             selectPreview?.(sessionSummary(session, tab, sportLabel ?? session.sport, organizers), {
               href,
               role: userRole,
@@ -128,11 +126,6 @@ export default function SessionCard({
                 emptySignupPreview(session),
               preventDefault: () => event.preventDefault(),
             });
-            if (!returnTab) return;
-            sessionStorage.setItem(
-              `last-session:${session.sport}`,
-              JSON.stringify({ sessionId: session.id, tab: returnTab }),
-            );
           }}
           className="absolute inset-0 z-10"
           aria-label={`View ${displayTitle} details`}

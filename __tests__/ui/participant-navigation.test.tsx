@@ -53,7 +53,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useParams: () => ({ id: "selected" }),
   usePathname: () => route.pathname,
-  useSearchParams: () => new URLSearchParams("tab=practice"),
+  useSearchParams: () => new URLSearchParams(window.location.search || "tab=practice"),
 }));
 vi.mock("@/components/sports/session/session-view-section", () => ({
   default: ({ playerCap, signups }: { playerCap: number; signups: unknown[] }) => (
@@ -75,6 +75,9 @@ vi.mock("next/link", () => ({
 }));
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.scrollTo(0, 0);
   localStorage.clear();
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -239,6 +242,65 @@ function practiceCard(overrides: Partial<ScheduleCard> = {}): ScheduleCard {
   };
 }
 
+it.each([
+  ["/", "/softball"],
+  ["/changelog", "/"],
+  ["/volleyball", "/volleyball/stats"],
+  ["/volleyball/stats", "/volleyball"],
+  ["/volleyball/session/1", "/"],
+])("saves %s before navigating to %s and restores the exact offset on Back", (from, to) => {
+  route.pathname = from;
+  window.history.replaceState({ existing: "keep" }, "", from);
+  window.scrollTo(0, 671);
+  const { rerender } = render(
+    <RouteNavigation>
+      <RouteLink href={to}>Navigate</RouteLink>
+    </RouteNavigation>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Navigate" }));
+  const state = window.history.state;
+  expect(state).toMatchObject({ existing: "keep", participantScrollY: 671 });
+  expect(window.history.scrollRestoration).toBe("manual");
+
+  route.pathname = to;
+  window.history.pushState({}, "", to);
+  rerender(<RouteNavigation>Shorter destination</RouteNavigation>);
+  window.scrollTo(0, 0);
+  window.history.replaceState(state, "", from);
+  fireEvent.popState(window, { state });
+  expect(window.scrollY).toBe(671);
+});
+
+it.each([false, true])(
+  "restores a late stats page unless the user scrolled (input: %s)",
+  (input) => {
+    let resize!: () => void;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
+      window.innerHeight + 900,
+    );
+    render(<RouteNavigation>Previous page</RouteNavigation>);
+    const state = { participantScrollY: 860 };
+    window.history.replaceState(state, "", "/volleyball/stats");
+    fireEvent.popState(window, { state });
+    if (input) fireEvent.wheel(window);
+    resize();
+    resize();
+    expect(scroll).toHaveBeenCalledTimes(input ? 1 : 2);
+    expect(scroll).toHaveBeenLastCalledWith({ top: 860, behavior: "instant" });
+  },
+);
+
 it("shows the history entry's schedule before popstate completes, without recentering on a card", () => {
   vi.useFakeTimers({ toFake: ["Date", "requestAnimationFrame", "cancelAnimationFrame"] });
   vi.setSystemTime(new Date("2026-07-18T12:00Z"));
@@ -257,10 +319,6 @@ it("shows the history entry's schedule before popstate completes, without recent
   ).unmount();
   route.pathname = "/volleyball/session/1";
   window.history.replaceState({}, "", route.pathname);
-  sessionStorage.setItem(
-    "last-session:volleyball",
-    JSON.stringify({ sessionId: "1", tab: "game" }),
-  );
   const { rerender } = render(
     <RouteNavigation viewer="viewer">
       <h1>Session detail</h1>
@@ -269,30 +327,30 @@ it("shows the history entry's schedule before popstate completes, without recent
   const observed = vi.fn(() => ({
     card: screen.queryByRole("link", { name: "View Cached match details" }),
     detail: screen.queryByRole("heading", { name: "Session detail" }),
-    lastSession: sessionStorage.getItem("last-session:volleyball"),
   }));
   window.addEventListener("popstate", observed, { once: true });
-  const state = { participantScheduleScrollY: 680 };
+  const state = { participantScrollY: 680 };
   window.history.replaceState(state, "", "/volleyball?tab=game");
+  const scroll = vi.spyOn(window, "scrollTo");
   fireEvent.popState(window, { state });
+  expect(scroll).toHaveBeenCalledWith({ top: 680, behavior: "instant" });
   expect(observed).toHaveBeenCalledOnce();
   expect(router.push).not.toHaveBeenCalled();
 
   const card = screen.getByRole("link", { name: "View Cached match details" });
-  expect(observed.mock.results[0]?.value).toEqual({ card, detail: null, lastSession: null });
+  expect(observed.mock.results[0]?.value).toEqual({ card, detail: null });
   route.pathname = "/volleyball";
   rerender(
     <RouteNavigation viewer="viewer">
       <ScheduleRoute
         sport="volleyball"
         userId="viewer"
-        live={{ snapshot, query: { tab: "game" } }}
+        live={{ snapshot, query: { tab: "practice" } }}
       />
     </RouteNavigation>,
   );
   expect(screen.getByRole("link", { name: "View Cached match details" })).toBe(card);
   expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
-  const scroll = vi.spyOn(window, "scrollTo");
   vi.advanceTimersToNextFrame();
   const calls = [...scroll.mock.calls];
   scroll.mockRestore();

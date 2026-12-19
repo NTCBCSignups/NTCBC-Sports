@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import SessionTabPills from "@/components/sports/session/session-tab-pills";
@@ -15,7 +15,6 @@ interface SessionFilterProps {
   defaultValue: string;
   options: FilterOption[];
   scrollTo?: string;
-  sport: string;
   showFilters?: boolean;
   scrollRestoration: "browser" | "pending" | "session";
   onSelectTab?: (value: string) => void;
@@ -25,7 +24,6 @@ export default function SessionFilter({
   defaultValue,
   options,
   scrollTo,
-  sport,
   showFilters = true,
   scrollRestoration,
   onSelectTab,
@@ -38,51 +36,19 @@ export default function SessionFilter({
     setValue(defaultValue);
   }, [defaultValue]);
 
-  useLayoutEffect(() => {
-    if (scrollRestoration !== "browser") return;
-    didRestoreScroll.current = true;
-    try {
-      sessionStorage.removeItem(`last-session:${sport}`);
-    } catch (error) {
-      console.warn("Could not clear the last session scroll target", error);
-    }
-  }, [scrollRestoration, sport]);
-
   useEffect(() => {
-    if (scrollRestoration !== "session" || didRestoreScroll.current) return;
+    if (scrollRestoration === "pending" || didRestoreScroll.current) return;
     didRestoreScroll.current = true;
-
-    const scrollSessionId = (() => {
-      if (scrollTo) return scrollTo;
-
-      const stored = sessionStorage.getItem(`last-session:${sport}`);
-      if (!stored) return null;
-
-      try {
-        const parsed = JSON.parse(stored) as {
-          sessionId?: string;
-          tab?: string;
-        };
-
-        if (parsed.tab !== value) return null;
-        return parsed.sessionId ?? null;
-      } catch {
-        return null;
-      }
-    })();
-
-    sessionStorage.removeItem(`last-session:${sport}`);
-
-    if (!scrollSessionId) return;
+    if (!scrollTo || scrollRestoration === "browser") return;
 
     const frame = requestAnimationFrame(() => {
-      const el = document.getElementById(`session-${scrollSessionId}`);
+      const el = document.getElementById(`session-${scrollTo}`);
       if (el) {
         el.scrollIntoView({ block: "center" });
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [scrollTo, sport, value, scrollRestoration]);
+  }, [scrollTo, scrollRestoration]);
 
   const handleChange = (next: string) => {
     setValue(next);

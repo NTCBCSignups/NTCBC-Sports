@@ -82,9 +82,12 @@ live access and data are checked. Saved and live schedules omit dates before
 today in Toronto. When a signup opens, the schedule stays visible and rechecks;
 the affected count is withheld until refreshed. Successful membership requests,
 re-requests and dismissals update that viewer's saved banners for the sport.
-Browser Back restores a saved schedule on the history event so scrolling can
-resume without waiting for the live route. It keeps the scroll position from
-before opening a session instead of centering the last-opened card.
+Participant links save the outgoing history entry's scroll position before
+rendering a preview. Home, schedules, session details, personal statistics and
+the changelog share this behavior. Back restores the offset against the preview
+when possible. If the page is too short, restoration waits for content to grow
+and stops on user input. Returning directly to a parent via a breadcrumb also
+preserves its query (including the schedule tab) and scroll position.
 If browser storage is full, the tab can retain up to 20 schedule previews in memory.
 Pages older
 than 30 seconds recheck on entry, focus or reconnect; idle pages do not poll.

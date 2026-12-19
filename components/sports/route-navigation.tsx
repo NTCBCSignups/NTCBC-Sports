@@ -25,24 +25,13 @@ import {
   StoredSessionCard,
 } from "./session/stored-schedule";
 import { scheduleKey } from "@/lib/schedule-snapshot";
+import { participantScrollY, useParticipantScroll } from "./participant-scroll";
 
-const NavigateContext = createContext<((url: URL) => void) | null>(null);
+const NavigateContext = createContext<((url: URL, custom?: boolean) => void) | null>(null);
 const PendingPath = createContext<string | null>(null);
 
 function scheduleSport(path: string) {
   return path !== "/changelog" && /^\/([^/]+)\/?$/.exec(path)?.[1];
-}
-
-export function rememberScheduleScroll(sport: string) {
-  if (scheduleSport(window.location.pathname) !== sport) return;
-  try {
-    window.history.replaceState(
-      { ...window.history.state, participantScheduleScrollY: window.scrollY },
-      "",
-    );
-  } catch (error) {
-    console.warn("Could not save the schedule scroll position", error);
-  }
 }
 
 export function RouteNavigation({
@@ -59,35 +48,53 @@ export function RouteNavigation({
   const [destination, setDestination] = useState<URL | null>(null);
   const [historyDestination, setHistoryDestination] = useState<URL | null>(null);
   const [pending, startTransition] = useTransition();
+  const { leave, restore, cancel } = useParticipantScroll(pathname);
   const navigate = useCallback(
-    (url: URL) => {
-      setHistoryDestination(null);
-      setDestination(url);
-      startTransition(() => router.push(url.pathname + url.search + url.hash));
+    (url: URL, custom = false) => {
+      const y = leave(url);
+      if (custom) return;
+      const sport = scheduleSport(url.pathname);
+      const returning =
+        sport &&
+        window.location.pathname.startsWith(`/${sport}/session/`) &&
+        new URLSearchParams(window.location.search).get("fromTab");
+      if (returning && !url.search) {
+        url.searchParams.set("tab", returning);
+      }
+      if (y !== undefined) {
+        flushSync(() => {
+          setDestination(null);
+          setHistoryDestination(url);
+        });
+        restore(y);
+      } else {
+        setHistoryDestination(null);
+        setDestination(url);
+      }
+      startTransition(() =>
+        router.push(
+          url.pathname + url.search + url.hash,
+          y !== undefined ? { scroll: false } : undefined,
+        ),
+      );
     },
-    [router],
+    [router, leave, restore],
   );
   useLayoutEffect(() => {
-    function restore(event: PopStateEvent) {
+    function onHistory(event: PopStateEvent) {
+      cancel();
       const target = new URL(window.location.href);
-      const schedule = event.state && scheduleSport(target.pathname);
+      const y = participantScrollY(event.state);
       // The browser can restore its scroll offset as soon as popstate returns.
       flushSync(() => {
         setDestination(null);
-        setHistoryDestination(schedule ? target : null);
+        setHistoryDestination(y !== undefined ? target : null);
       });
-      const scrollY = event.state?.participantScheduleScrollY;
-      if (schedule && typeof scrollY === "number" && Number.isFinite(scrollY)) {
-        // The session preview can shrink the page before the browser records its scroll offset.
-        requestAnimationFrame(() => {
-          if (window.location.href === target.href)
-            window.scrollTo({ top: scrollY, behavior: "instant" });
-        });
-      }
+      if (y !== undefined) restore(y);
     }
-    window.addEventListener("popstate", restore, true);
-    return () => window.removeEventListener("popstate", restore, true);
-  }, []);
+    window.addEventListener("popstate", onHistory, true);
+    return () => window.removeEventListener("popstate", onHistory, true);
+  }, [cancel, restore]);
   useLayoutEffect(() => {
     if (historyDestination?.pathname === pathname) setHistoryDestination(null);
   }, [historyDestination, pathname]);
@@ -165,7 +172,10 @@ export function RouteLink({ href, onNavigate, ...props }: ComponentProps<typeof 
       {...props}
       href={href}
       onNavigate={(event) => {
-        if (onNavigate) return onNavigate(event);
+        if (onNavigate) {
+          if (typeof href === "string") navigate?.(new URL(href, window.location.href), true);
+          return onNavigate(event);
+        }
         if (!navigate || typeof href !== "string" || props.replace || props.scroll === false)
           return;
         const target = new URL(href, window.location.href);

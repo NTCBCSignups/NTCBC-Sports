@@ -189,7 +189,6 @@ export default function SchedulePageView({
         </Accordion>
       )}
       <SessionFilter
-        sport={sport}
         defaultValue={active ?? "all"}
         options={options}
         scrollTo={query.session}
