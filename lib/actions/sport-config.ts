@@ -78,6 +78,7 @@ export async function updateSportConfig(
   // Preserve unknown keys by overlaying managed fields on top of existing JSON payload.
   const mergedConfig: SportConfigPayload = {
     ...existingConfig,
+    homepageVisibility: parsed.data.homepageVisibility ?? existingConfig.homepageVisibility,
     day: parsed.data.day,
     organizers: parsed.data.organizers,
     waiverLink: parsed.data.waiverLink || undefined,

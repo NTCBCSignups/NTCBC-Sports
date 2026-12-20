@@ -6,9 +6,9 @@ import { getUser } from "@/lib/supabase/user";
 
 export const unstable_dynamicStaleTime = 300;
 
-async function loadCatalog() {
+async function loadCatalog(userId: string | null) {
   try {
-    return await getPublicCatalog();
+    return await getPublicCatalog(userId);
   } catch (error) {
     console.error("Unable to refresh public sport catalog", error);
     return undefined;
@@ -16,14 +16,15 @@ async function loadCatalog() {
 }
 
 export default async function Home() {
-  const [user, catalog] = await Promise.all([getUser(), loadCatalog()]);
+  const userId = (await getUser())?.id ?? null;
+  const catalog = await loadCatalog(userId);
   return (
     <HomeFrame>
       <ParticipantFreshness
         fetchedAt={Date.now()}
         staleTimeMs={catalog ? unstable_dynamicStaleTime * 1000 : 30_000}
       />
-      <SportCatalog signedIn={!!user} current={catalog} refreshFailed={!catalog} />
+      <SportCatalog key={userId} userId={userId} current={catalog} refreshFailed={!catalog} />
     </HomeFrame>
   );
 }

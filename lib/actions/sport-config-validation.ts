@@ -47,6 +47,7 @@ export const updateSportConfigInputSchema = z
     name: z.string().min(1),
     type: z.string().min(1),
     description: z.string().optional(),
+    homepageVisibility: z.union([roleSchema, z.literal("hidden")]).optional(),
     day: z.string().min(1),
     organizers: z.string().min(1),
     waiverLink: z.string().url().optional(),

@@ -1,4 +1,4 @@
-export const PUBLIC_CATALOG_KEY = "public-sport-catalog:v1";
+export const PUBLIC_CATALOG_KEY = "public-sport-catalog:v2";
 export const LOGOUT_EPOCH_KEY = "ntcbc:logout-epoch";
 export const SPORT_DRAFT_PREFIX = "configurator:";
 export const SESSION_DETAIL_PREFIX = "ntcbc:session-detail:";

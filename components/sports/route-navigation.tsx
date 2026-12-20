@@ -62,7 +62,7 @@ export function RouteNavigation({
         )}
         {preview &&
           (preview.pathname === "/" ? (
-            <SportCatalog navigationPreview signedIn={!!viewer} />
+            <SportCatalog key={viewer} navigationPreview userId={viewer} />
           ) : preview.pathname === "/changelog" ? (
             <ChangelogPage />
           ) : session?.[1] && session[2] ? (
