@@ -17,12 +17,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ExternalLink, Pencil } from "lucide-react";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { FormDialog } from "@/components/shared/form-dialog";
 import { FacilitatorSelect } from "./facilitator-select";
 import { createSession, updateSession } from "@/lib/actions/sessions";
 import { parseSessionInput, STALE_SESSION_EDIT } from "@/lib/actions/session-validation";
 import { getSessionPath } from "@/lib/session-route";
-import { useConfigurator } from "@/components/ui/configurator";
+import { useConfigurator } from "@/components/shared/configurator";
 import type { SportSession } from "@/lib/supabase/types";
 
 interface SessionTypeOption {

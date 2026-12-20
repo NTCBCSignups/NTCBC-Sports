@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Configurator, useConfigurator, RestoreBanner } from "@/components/ui/configurator";
+import { Configurator, useConfigurator, RestoreBanner } from "@/components/shared/configurator";
 import { FormActionsRow } from "@/components/sports/admin/form-actions-row";
 import SessionForm, {
   sessionToFormState,

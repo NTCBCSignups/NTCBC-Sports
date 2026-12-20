@@ -9,7 +9,7 @@ import { Extension, InputRule } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { GripVertical, Plus, Eye, EyeOff, MoreVertical, Sparkles } from "lucide-react";
-import { DraggableList, type DragHandleProps } from "@/components/ui/draggable-list";
+import { DraggableList, type DragHandleProps } from "@/components/shared/draggable-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

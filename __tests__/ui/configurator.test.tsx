@@ -8,7 +8,7 @@ import {
   RestoreBanner,
   relativeTime,
   type ConfiguratorProps,
-} from "@/components/ui/configurator";
+} from "@/components/shared/configurator";
 
 // ── Helpers ──────────────────────────────────────────────────────
 

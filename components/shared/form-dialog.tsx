@@ -17,7 +17,7 @@ import {
   RestoreBanner,
   type CaptureHandle,
   type ConfiguratorState,
-} from "@/components/ui/configurator";
+} from "@/components/shared/configurator";
 
 // ── FormDialog props ─────────────────────────────────────────────
 

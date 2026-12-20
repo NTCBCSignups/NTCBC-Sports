@@ -9,7 +9,7 @@ import {
   useTransition,
 } from "react";
 import { toast } from "sonner";
-import { Configurator, useConfigurator, RestoreBanner } from "@/components/ui/configurator";
+import { Configurator, useConfigurator, RestoreBanner } from "@/components/shared/configurator";
 import {
   isAdminTabIconName,
   SETTINGS_TAB_ID,

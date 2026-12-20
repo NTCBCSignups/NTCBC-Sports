@@ -7,7 +7,7 @@ import { getFacilitatorOptions } from "@/lib/actions/sessions";
 import type { SessionDetail } from "@/lib/session-detail-cache";
 import type { SessionSummary } from "@/lib/session-summary";
 import { isSignupOpen } from "@/lib/signup-capacity";
-import { LinkifyText } from "@/components/ui/linkify-text";
+import { LinkifyText } from "@/components/shared/linkify-text";
 import AdminButton from "../admin/admin-button";
 import SignupButton from "../signup/signup-button";
 import TeamAccessBanner from "../signup/team-access-banner";

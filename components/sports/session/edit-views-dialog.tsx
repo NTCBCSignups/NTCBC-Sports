@@ -3,11 +3,11 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, useTransition } from "react";
 import type { Ref } from "react";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { useConfigurator, type CaptureHandle } from "@/components/ui/configurator";
+import { FormDialog } from "@/components/shared/form-dialog";
+import { useConfigurator, type CaptureHandle } from "@/components/shared/configurator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DraggableList } from "@/components/ui/draggable-list";
+import { DraggableList } from "@/components/shared/draggable-list";
 import { Pencil, Trash2, Plus, Loader2, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {

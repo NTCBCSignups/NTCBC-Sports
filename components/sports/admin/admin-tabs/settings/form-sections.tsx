@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { DraggableList } from "@/components/ui/draggable-list";
+import { DraggableList } from "@/components/shared/draggable-list";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {

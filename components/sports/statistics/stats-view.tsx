@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { CollapsibleSection } from "@/components/shared/collapsible-section";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import type { StatsData } from "@/lib/get-statistics";

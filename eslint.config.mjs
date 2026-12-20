@@ -37,6 +37,8 @@ const eslintConfig = defineConfig([
       "components/sports/**/*.tsx",
       "components/ui/**/*.ts",
       "components/ui/**/*.tsx",
+      "components/shared/**/*.ts",
+      "components/shared/**/*.tsx",
       "config/**/*.ts",
     ],
     ignores: [

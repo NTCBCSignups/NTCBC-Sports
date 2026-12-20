@@ -8,13 +8,13 @@ import { walkDir, type FileViolation } from "../utils";
  * rather than implementing custom drag handlers inline.
  *
  * Allowed files:
- * - components/ui/draggable-list.tsx (the shared implementation itself)
+ * - components/shared/draggable-list.tsx (the shared implementation itself)
  *
  * Violations: any .tsx file that has `draggable` attribute or `onDragStart` / `onTouchStart`
  * handlers on an element (indicating custom drag logic outside DraggableList).
  */
 
-const ALLOWED_FILES = ["components/ui/draggable-list.tsx"];
+const ALLOWED_FILES = ["components/shared/draggable-list.tsx"];
 
 /**
  * Patterns that indicate custom drag-and-drop implementation:
@@ -40,8 +40,8 @@ function findViolations(): FileViolation[] {
 
     // Skip files that import DraggableList (they're using it correctly via naked mode
     // which may spread dragHandleProps containing `draggable`)
-    if (content.includes('from "@/components/ui/draggable-list"')) continue;
-    if (content.includes("from '@/components/ui/draggable-list'")) continue;
+    if (content.includes('from "@/components/shared/draggable-list"')) continue;
+    if (content.includes("from '@/components/shared/draggable-list'")) continue;
 
     // Check for inline drag implementations
     const hasDragState = DRAG_STATE_RE.test(content);
@@ -85,7 +85,7 @@ describe("Draggable consistency", () => {
       const msg = violations.map((v) => `  ${v.file}:${v.line} — ${v.detail}`).join("\n");
       expect.fail(
         `Found ${violations.length} file(s) with custom drag implementations.\n` +
-          `All drag-and-drop must use <DraggableList> from components/ui/draggable-list.tsx:\n\n${msg}`,
+          `All drag-and-drop must use <DraggableList> from components/shared/draggable-list.tsx:\n\n${msg}`,
       );
     }
   });

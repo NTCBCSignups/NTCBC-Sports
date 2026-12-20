@@ -59,7 +59,7 @@ vi.mock("@/components/ui/input", () => ({
   Input: (props: Record<string, unknown>) => createElement("input", props),
 }));
 
-vi.mock("@/components/ui/draggable-list", () => ({
+vi.mock("@/components/shared/draggable-list", () => ({
   DraggableList: ({
     items,
     renderItem,

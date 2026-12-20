@@ -280,6 +280,17 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Tailwind v4 resets buttons to the default cursor. Restore the pointer here
+     rather than in components/ui, so shadcn components stay unmodified. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  [role="tab"]:not(:disabled),
+  [role="switch"]:not(:disabled),
+  [role="checkbox"]:not(:disabled),
+  [role="combobox"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
 }
 
 @utility scrollbar-hide {

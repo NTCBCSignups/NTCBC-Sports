@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { CollapsibleSection } from "@/components/shared/collapsible-section";
 import TrendChart from "./trend-chart";
 import { MiniStat } from "./stat-card";
 import { formatWeek, type PlayerStats } from "../compute";

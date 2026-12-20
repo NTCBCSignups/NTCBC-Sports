@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EyeOff, Plus, Trash2 } from "lucide-react";
-import { DraggableList } from "@/components/ui/draggable-list";
+import { DraggableList } from "@/components/shared/draggable-list";
 import { TeamMemberBadge } from "@/components/sports/badges";
 import SignupSummaryHeader from "@/components/sports/signup/signup-summary-header";
 import { displayName } from "@/lib/format";
