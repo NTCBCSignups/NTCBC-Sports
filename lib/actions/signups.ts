@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { promoteOneFromWaitlist, atomicSignup, isSignupOpen } from "@/lib/signup-capacity";
+import {
+  promoteOneFromWaitlist,
+  atomicSignup,
+  isSignupOpen,
+  PAST_SESSION_LOCKED,
+} from "@/lib/signup-capacity";
+import { isPastSessionDate } from "@/lib/timezone";
 import { getResolvedTab } from "@/config/config-resolver";
 import { canSignup } from "@/lib/tab-access";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
@@ -22,12 +28,16 @@ export type CancelSignupResult = { error: string } | { success: true };
 
 export type AdminSignupActionResult = { error: string } | { success: true };
 
-async function getSessionSport(
+async function getSessionSportAndDate(
   supabase: Awaited<ReturnType<typeof createClient>>,
   sessionId: string,
-) {
-  const { data } = await supabase.from("sessions").select("sport").eq("id", sessionId).single();
-  return data?.sport ?? null;
+): Promise<{ sport: string; date: string } | null> {
+  const { data } = await supabase
+    .from("sessions")
+    .select("sport, date")
+    .eq("id", sessionId)
+    .single();
+  return data ?? null;
 }
 
 async function getSignupPlacement(
@@ -66,11 +76,12 @@ export async function signUpForSession(
 
   const { data: session } = await supabase
     .from("sessions")
-    .select("session_type, sport, status, signup_open, signup_close")
+    .select("session_type, sport, date, status, signup_open, signup_close")
     .eq("id", sessionId)
     .single();
 
   if (!session) return { error: "Session not found" };
+  if (isPastSessionDate(session.date)) return { error: PAST_SESSION_LOCKED };
   if (session.status === "cancelled") return { error: "Session is cancelled" };
   if (!isSignupOpen(session)) return { error: "Sign-ups closed" };
 
@@ -122,7 +133,11 @@ export async function cancelSignup(sessionId: string): Promise<CancelSignupResul
 
   if (!user) return { error: "Not authenticated" };
 
-  const sport = await getSessionSport(supabase, sessionId);
+  const session = await getSessionSportAndDate(supabase, sessionId);
+  if (!session) return { error: "Session not found" };
+  // Participants cannot rewrite history: once the day has ended, who signed up is fixed.
+  if (isPastSessionDate(session.date)) return { error: PAST_SESSION_LOCKED };
+  const sport = session.sport;
 
   const { data: row, error: fetchError } = await supabase
     .from("signups")
@@ -172,11 +187,12 @@ export async function declineSession(sessionId: string): Promise<CancelSignupRes
 
   const { data: session } = await supabase
     .from("sessions")
-    .select("session_type, sport, status, signup_open, signup_close")
+    .select("session_type, sport, date, status, signup_open, signup_close")
     .eq("id", sessionId)
     .single();
 
   if (!session) return { error: "Session not found" };
+  if (isPastSessionDate(session.date)) return { error: PAST_SESSION_LOCKED };
 
   if (session.status === "cancelled" || !isSignupOpen(session)) return { error: "Sign-ups closed" };
   const sport = session.sport;

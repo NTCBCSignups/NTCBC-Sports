@@ -181,6 +181,7 @@ export function StoredSchedule({
             tab: params.get("tab") ?? undefined,
             session: params.get("session") ?? undefined,
             highlight: params.get("highlight") ?? undefined,
+            page: params.get("page") ?? undefined,
           }
         }
         onSelectTab={onSelectTab}

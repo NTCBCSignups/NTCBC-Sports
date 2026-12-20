@@ -28,6 +28,18 @@ export function getTodayInSportTimezone(): string {
   return formatInTimeZone(new Date(), SPORT_TIMEZONE, "yyyy-MM-dd");
 }
 
+/**
+ * True once a session's calendar day has ended in {@link SPORT_TIMEZONE}.
+ * A session stays "current" for the whole of its own day, so people can still
+ * respond on the day itself.
+ *
+ * This is the single definition of "past": past sessions are read-only for
+ * participants (see `PAST_SESSION_LOCKED`).
+ */
+export function isPastSessionDate(date: string, now = new Date()): boolean {
+  return date < getDateInSportTimezone(now);
+}
+
 /** Formats any Date as `YYYY-MM-DD` in {@link SPORT_TIMEZONE}. */
 function getDateInSportTimezone(date: Date): string {
   return formatInTimeZone(date, SPORT_TIMEZONE, "yyyy-MM-dd");

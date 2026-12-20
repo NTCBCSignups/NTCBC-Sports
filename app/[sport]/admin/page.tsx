@@ -10,6 +10,7 @@ import AdminLayout from "@/components/sports/admin/admin-sidebar";
 import { getAdminTabComponent } from "@/config/admin-tab-registry";
 import { LoadingAdminContent } from "@/components/sports/loading-content";
 import { getAccessRequests } from "@/lib/get-data";
+import { parsePage } from "@/lib/pagination";
 
 function withSettingsTab(tabs: AdminTabMeta[]): AdminTabMeta[] {
   const nonSettingsTabs = tabs.filter((tab) => tab.id !== SETTINGS_ADMIN_TAB.id);
@@ -33,11 +34,13 @@ async function AdminShell({
   sport,
   userId,
   requestedTab,
+  page,
   config,
 }: {
   sport: string;
   userId: string;
   requestedTab?: string;
+  page: number;
   config: ResolvedSportConfig;
 }) {
   const adminTabs = withSettingsTab(config.adminTabs ?? []);
@@ -53,7 +56,7 @@ async function AdminShell({
   return (
     <AdminLayout pendingRequestCount={pendingRequestCount} tabs={adminTabs} defaultTab={activeTab}>
       {TabComponent ? (
-        <TabComponent sport={sport} userId={userId} />
+        <TabComponent sport={sport} userId={userId} page={page} />
       ) : (
         <p className="text-sm text-muted-foreground py-4">Unknown tab.</p>
       )}
@@ -66,13 +69,13 @@ export default async function AdminPage({
   searchParams,
 }: {
   params: Promise<{ sport: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
   const { sport } = await params;
   const config = await getResolvedSportConfig(sport);
   if (!config) notFound();
 
-  const { tab } = await searchParams;
+  const { tab, page } = await searchParams;
   const supabase = await createClient();
   const user = await getUser();
 
@@ -95,7 +98,13 @@ export default async function AdminPage({
 
       <div className="flex flex-col md:flex-row gap-6 md:gap-8">
         <NavigationBoundary fallback={<LoadingAdminContent />}>
-          <AdminShell sport={sport} userId={user.id} requestedTab={tab} config={config} />
+          <AdminShell
+            sport={sport}
+            userId={user.id}
+            requestedTab={tab}
+            page={parsePage(page)}
+            config={config}
+          />
         </NavigationBoundary>
       </div>
     </div>

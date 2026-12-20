@@ -79,6 +79,7 @@ export default function SessionFilter({
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
     params.delete("highlight");
+    params.delete("page");
     window.history.replaceState(null, "", `?${params.toString()}`);
   };
 

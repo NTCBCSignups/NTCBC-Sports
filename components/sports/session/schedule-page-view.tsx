@@ -18,6 +18,7 @@ import TeamAccessBanner from "../signup/team-access-banner";
 import SignInToSignupBanner from "../signup/sign-in-to-signup-banner";
 import CalendarExportButton from "./calendar-export-button";
 import MyStatsButton from "./my-stats-button";
+import PastSessionsButton from "./past-sessions-button";
 import { SessionCardGrid } from "./session-card";
 import SessionFilter from "./session-filter";
 
@@ -27,7 +28,7 @@ const accessCopy = {
   signup: { teamTitle: "Team access required to sign up", action: "sign up for" },
 };
 
-export type ScheduleQuery = { tab?: string; highlight?: string; session?: string };
+export type ScheduleQuery = { tab?: string; highlight?: string; session?: string; page?: string };
 
 export default function SchedulePageView({
   snapshot,
@@ -121,6 +122,10 @@ export default function SchedulePageView({
             <SessionCardGrid
               preload={live}
               cards={rows}
+              sport={sport}
+              focus={query.session ?? query.highlight}
+              requestedPage={value === active ? query.page : undefined}
+              syncUrl={!onSelectTab}
               returnTab={value}
               sportLabel={sportLabel}
               organizers={organizers}
@@ -143,6 +148,7 @@ export default function SchedulePageView({
       actions={
         userId && (
           <>
+            {role >= Role.user && <PastSessionsButton sport={sport} />}
             {role >= Role.user && <MyStatsButton sport={sport} />}
             <CalendarExportButton
               sport={sport}

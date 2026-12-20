@@ -1,58 +1,6 @@
-import { getResolvedSportConfig } from "@/lib/get-sport-config";
-import SessionAccordion, {
-  type SessionSignupEntry,
-} from "@/components/sports/admin/admin-session-accordion";
-import { getAllSessions, getSessionSignups, getSportUsers, getTeamMembers } from "@/lib/get-data";
-import { getTodayInSportTimezone } from "@/lib/timezone";
-import type { SignupStatus } from "@/lib/supabase/types";
-
+import AdminSessionsList from "@/components/sports/admin/admin-tabs/sessions-list";
 import type { AdminTabProps } from "@/config/admin-tab-registry";
 
-export default async function AdminTabPast({ sport }: AdminTabProps) {
-  const config = await getResolvedSportConfig(sport);
-  if (!config) {
-    return <p className="text-sm text-muted-foreground py-4">Sport config not found.</p>;
-  }
-
-  const [sessions, teamMemberIds, sportUsers] = await Promise.all([
-    getAllSessions(sport),
-    getTeamMembers(sport),
-    getSportUsers(sport),
-  ]);
-
-  const today = getTodayInSportTimezone();
-  const pastSessions = sessions.filter((s) => s.date < today);
-
-  const allSignupArrays = await Promise.all(pastSessions.map((s) => getSessionSignups(s.id)));
-
-  const signupsBySession = new Map<string, SessionSignupEntry[]>();
-  for (let i = 0; i < pastSessions.length; i++) {
-    signupsBySession.set(
-      pastSessions[i].id,
-      (allSignupArrays[i] ?? []).map((signup) => ({
-        id: signup.id,
-        user_id: signup.user_id,
-        status: signup.status as SignupStatus,
-        created_at: signup.created_at,
-        profiles: signup.profiles,
-      })),
-    );
-  }
-
-  return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold text-foreground">
-        Past Sessions ({pastSessions.length})
-      </h2>
-      <SessionAccordion
-        config={config}
-        sport={sport}
-        sessions={pastSessions}
-        signupsBySession={signupsBySession}
-        teamMemberIds={teamMemberIds}
-        sportUsers={sportUsers}
-        muted
-      />
-    </section>
-  );
+export default function AdminTabPast({ sport, page }: AdminTabProps) {
+  return <AdminSessionsList sport={sport} scope="past" page={page} />;
 }

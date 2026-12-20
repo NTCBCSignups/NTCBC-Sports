@@ -13,6 +13,8 @@ import CcsaAdminTab from "@/components/softball/admin-tabs/ccsa-sync";
 export interface AdminTabProps {
   sport: string;
   userId: string;
+  /** `?page=` for tabs that page their list on the server. Starts at 1. */
+  page: number;
 }
 
 /**

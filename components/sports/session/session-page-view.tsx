@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Ban, ShieldCheck } from "lucide-react";
+import { Ban, History, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { getFacilitatorOptions } from "@/lib/actions/sessions";
 import type { SessionDetail } from "@/lib/session-detail-cache";
 import type { SessionSummary } from "@/lib/session-summary";
 import { isSignupOpen } from "@/lib/signup-capacity";
+import { isPastSessionDate } from "@/lib/timezone";
 import { LinkifyText } from "@/components/shared/linkify-text";
 import AdminButton from "../admin/admin-button";
 import SignupButton from "../signup/signup-button";
@@ -18,6 +19,15 @@ import RestoreSessionButton from "./restore-session-button";
 import FacilitatorPicker from "./facilitator-picker";
 import { SessionFormDialog } from "./session-form";
 import SessionScreen from "./session-screen";
+
+function pastResponse(status: SessionDetail["signupStatus"], signedIn: boolean) {
+  if (!signedIn) return "Sign-ups are closed.";
+  const closed = " Responses can no longer be changed.";
+  if (status === "confirmed") return `You were signed up for this session.${closed}`;
+  if (status === "waitlisted") return `You were on the waitlist for this session.${closed}`;
+  if (status === "declined") return `You marked yourself as unable to join.${closed}`;
+  return "You did not sign up for this session.";
+}
 
 export default function SessionPageView({
   detail,
@@ -50,6 +60,8 @@ export default function SessionPageView({
   }
   const canSignup =
     page && (detail.userRole >= page.signupRole || page.requestStatus === "approved");
+  // Once the session's day has ended it is a record, not something to respond to.
+  const past = isPastSessionDate(detail.sessionDate);
   return (
     <SessionScreen
       summary={summary}
@@ -115,7 +127,16 @@ export default function SessionPageView({
         </StatusBanner>
       )}
       <div className="space-y-6">
+        {page && past && !summary.cancelled && (
+          <StatusBanner
+            variant="info"
+            icon={<History className="h-5 w-5 shrink-0 mt-0.5" />}
+            title="This session has ended"
+            message={pastResponse(signupStatus, !!detail.currentUserId)}
+          />
+        )}
         {page &&
+          !past &&
           (canSignup ? (
             <SignupButton
               key={`${sessionId}:${signupStatus}`}

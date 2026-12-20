@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase/env";
 import { getTodayInSportTimezone } from "@/lib/timezone";
+import { clampPage, pageRange } from "@/lib/pagination";
 import { showsAttendance } from "./schedule-snapshot";
 import { asProfile, asMinimalProfile } from "@/lib/supabase/join-guards";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -41,17 +42,133 @@ export async function getUpcomingSessions(sport: string) {
   }));
 }
 
-/** All sessions for admin view (upcoming + past). */
-export async function getAllSessions(sport: string) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("sessions")
-    .select("*")
-    .eq("sport", sport)
-    .order("date", { ascending: false })
-    .order("time_start", { ascending: true });
+export type SessionScope = "upcoming" | "past";
 
-  return data ?? [];
+/**
+ * One page of a sport's sessions for the admin Upcoming / Past tabs, with the
+ * total so the caller can render page links. Upcoming is soonest first; past
+ * is most recent first. A page past the end is clamped to the last page.
+ */
+export async function getAdminSessionsPage(
+  sport: string,
+  scope: SessionScope,
+  requestedPage: number,
+  pageSize: number,
+): Promise<{ sessions: SportSession[]; total: number; page: number }> {
+  const supabase = await createClient();
+  const today = getTodayInSportTimezone();
+  const scoped = <T extends { lt: (c: string, v: string) => T; gte: (c: string, v: string) => T }>(
+    query: T,
+  ) => (scope === "past" ? query.lt("date", today) : query.gte("date", today));
+
+  // Count first: asking PostgREST for a range past the end is an error, not an empty page.
+  const { count, error: countError } = await scoped(
+    supabase.from("sessions").select("id", { count: "exact", head: true }).eq("sport", sport),
+  );
+  if (countError) throw new Error("Could not count sessions", { cause: countError });
+  const total = count ?? 0;
+  const page = clampPage(requestedPage, total, pageSize);
+  if (total === 0) return { sessions: [], total, page };
+
+  const { from, to } = pageRange(page, pageSize);
+  const { data, error } = await scoped(supabase.from("sessions").select("*").eq("sport", sport))
+    .order("date", { ascending: scope === "upcoming" })
+    .order("time_start", { ascending: true })
+    .order("id", { ascending: true })
+    .range(from, to)
+    .returns<SportSession[]>();
+  if (error) throw new Error("Could not load sessions", { cause: error });
+  return { sessions: data, total, page };
+}
+
+export interface PastSessionEntry {
+  session: Pick<
+    SportSession,
+    | "id"
+    | "sport"
+    | "session_type"
+    | "title"
+    | "date"
+    | "time_start"
+    | "time_end"
+    | "location_name"
+    | "status"
+  >;
+  /** How the user's signup stood when the session took place. */
+  signupStatus: "confirmed" | "waitlisted";
+}
+
+/**
+ * One page of the sessions a user signed up for that have already taken place,
+ * most recent first. Sessions they cancelled or declined are not included.
+ */
+export async function getUserPastSessions(
+  sport: string,
+  userId: string,
+  requestedPage: number,
+  pageSize: number,
+): Promise<{ entries: PastSessionEntry[]; total: number; page: number }> {
+  const supabase = await createClient();
+  const today = getTodayInSportTimezone();
+  const signedUp = ["confirmed", "waitlisted"];
+
+  // Count first: asking PostgREST for a range past the end is an error, not an empty page.
+  const { count, error: countError } = await supabase
+    .from("sessions")
+    .select("id, signups!inner(user_id)", { count: "exact", head: true })
+    .eq("sport", sport)
+    .lt("date", today)
+    .eq("signups.user_id", userId)
+    .in("signups.status", signedUp);
+  if (countError) throw new Error("Could not count past sessions", { cause: countError });
+  const total = count ?? 0;
+  const page = clampPage(requestedPage, total, pageSize);
+  if (total === 0) return { entries: [], total, page };
+
+  const { from, to } = pageRange(page, pageSize);
+  const { data, error } = await supabase
+    .from("sessions")
+    .select(
+      "id, sport, session_type, title, date, time_start, time_end, location_name, status, signups!inner(status)",
+    )
+    .eq("sport", sport)
+    .lt("date", today)
+    .eq("signups.user_id", userId)
+    .in("signups.status", signedUp)
+    .order("date", { ascending: false })
+    .order("time_start", { ascending: false })
+    .order("id", { ascending: true })
+    .range(from, to)
+    .returns<(PastSessionEntry["session"] & { signups: { status: string }[] })[]>();
+  if (error) throw new Error("Could not load past sessions", { cause: error });
+
+  return {
+    entries: data.map(({ signups, ...session }) => ({
+      session,
+      signupStatus: signups[0]?.status === "waitlisted" ? "waitlisted" : "confirmed",
+    })),
+    total,
+    page,
+  };
+}
+
+/** Signups (with profile info) for several sessions in one query, grouped by session. */
+export async function getSignupsForSessions(sessionIds: string[]) {
+  const grouped = new Map<string, Awaited<ReturnType<typeof getSessionSignups>>>();
+  if (sessionIds.length === 0) return grouped;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("signups")
+    .select("*, profiles(id, email, full_name, avatar_url, role, created_at, updated_at)")
+    .in("session_id", sessionIds)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error("Could not load session signups", { cause: error });
+  for (const signup of data) {
+    const rows = grouped.get(signup.session_id) ?? [];
+    rows.push({ ...signup, profiles: asProfile(signup.profiles) });
+    grouped.set(signup.session_id, rows);
+  }
+  return grouped;
 }
 
 /** Sessions for a sport using a provided client (e.g., admin client for API routes). */
