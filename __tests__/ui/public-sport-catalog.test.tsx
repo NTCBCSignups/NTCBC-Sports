@@ -2,9 +2,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import SportCatalog from "@/components/sports/public-sport-catalog";
-import { publicSportSummary } from "@/lib/public-sport-catalog";
-import { resolveSportConfig } from "@/config/config-resolver";
-import { BASE_CONFIG } from "../fixtures/config";
+import {
+  buildCatalogEntries,
+  publicSportSummary,
+  visibleCatalog,
+} from "@/lib/public-sport-catalog";
+import { Role, resolveSportConfig, resolveSportConfigRow } from "@/config/config-resolver";
+import { BASE_CONFIG, VALID_DB_ROW } from "../fixtures/config";
 import {
   LOGOUT_EPOCH_KEY,
   PUBLIC_CATALOG_KEY,
@@ -16,6 +20,47 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   sessionStorage.clear();
+});
+
+it("applies minimum roles per sport without restricting direct links", () => {
+  const row = (id: string, homepageVisibility: Role | "hidden") => ({
+    ...VALID_DB_ROW,
+    id,
+    config: { ...VALID_DB_ROW.config, homepageVisibility },
+  });
+  const hidden = row("hidden", "hidden");
+  expect(resolveSportConfigRow(hidden)?.id).toBe("hidden");
+  const entries = buildCatalogEntries([
+    VALID_DB_ROW,
+    row("signed-in", Role.user),
+    row("badminton", Role.teamUser),
+    row("admins", Role.admin),
+    hidden,
+  ]);
+  const ids = (role: Role) => visibleCatalog(entries, () => role).map((card) => card.id);
+  expect(ids(Role.anon)).toEqual(["volleyball"]);
+  expect(ids(Role.user)).toEqual(["volleyball", "signed-in"]);
+  expect(ids(Role.teamUser)).toEqual(["volleyball", "signed-in", "badminton"]);
+  expect(ids(Role.admin)).toEqual(["volleyball", "signed-in", "badminton", "admins"]);
+  expect(visibleCatalog(entries, "globalAdmin").map((card) => card.id)).toEqual([
+    "volleyball",
+    "signed-in",
+    "badminton",
+    "admins",
+    "hidden",
+  ]);
+  const mixed = visibleCatalog(entries, (id) => (id === "admins" ? Role.admin : Role.user));
+  expect(mixed.map((card) => card.id)).toEqual(["volleyball", "signed-in", "admins"]);
+});
+
+it("keeps a viewer's saved cards out of other accounts and anonymous previews", () => {
+  const catalog = [publicSportSummary(resolveSportConfig(BASE_CONFIG))];
+  render(<SportCatalog userId="first" current={catalog} />).unmount();
+  render(<SportCatalog userId="second" />);
+  render(<SportCatalog />);
+  expect(screen.queryByRole("link")).toBeNull();
+  render(<SportCatalog userId="first" />);
+  expect(screen.getByRole("link", { name: /Volleyball/ })).toBeTruthy();
 });
 
 it("purges sport metadata and drafts while keeping site preferences, and does not restore the catalog after logout", () => {
