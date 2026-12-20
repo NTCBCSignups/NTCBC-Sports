@@ -46,11 +46,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CollapsibleSection } from "@/components/shared/collapsible-section";
+import { ListPagination } from "@/components/shared/list-pagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TeamMemberBadge } from "@/components/sports/badges";
 import AdminAccessRequests from "@/components/sports/admin/admin-access-requests";
 import { StickyActionBar } from "@/components/sports/admin/sticky-action-bar";
 import { formatDate } from "@/lib/format";
+import { PAGE_SIZE, clampPage, pageSlice } from "@/lib/pagination";
 import { colors } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { Search, UserPlus, MoreVertical, UserMinus, Crown } from "lucide-react";
@@ -140,6 +142,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [requestedPage, setPage] = useState(1);
   const [pending, setPending] = useState(false);
 
   // Dialogs
@@ -197,8 +200,14 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
     return result;
   }, [members, search, roleFilter, sortKey, sortAsc]);
 
+  // Clamped on read, so removing people or narrowing a filter never strands the
+  // list on a page that no longer exists.
+  const page = clampPage(requestedPage, filtered.length, PAGE_SIZE.people);
+  const visible = useMemo(() => pageSlice(filtered, page, PAGE_SIZE.people), [filtered, page]);
+
   const handleSort = useCallback(
     (field: SortKey) => {
+      setPage(1);
       if (field === sortKey) {
         setSortAsc((prev) => !prev);
       } else {
@@ -211,15 +220,19 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
 
   // ── Selection ──────────────────────────────────────────────────
 
-  const allSelected = filtered.length > 0 && filtered.every((m) => selected.has(m.id));
+  // The header checkbox acts on the rows you can see. Selections on other pages are kept.
+  const allSelected = visible.length > 0 && visible.every((m) => selected.has(m.id));
 
   const toggleAll = useCallback(() => {
-    if (allSelected) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(filtered.map((m) => m.id)));
-    }
-  }, [allSelected, filtered]);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const member of visible) {
+        if (allSelected) next.delete(member.id);
+        else next.add(member.id);
+      }
+      return next;
+    });
+  }, [allSelected, visible]);
 
   const toggleOne = useCallback((id: string) => {
     setSelected((prev) => {
@@ -312,11 +325,20 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
           <Input
             placeholder="Search by name or email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             className="pl-9"
           />
         </div>
-        <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
+        <Select
+          value={roleFilter}
+          onValueChange={(v) => {
+            setRoleFilter(v as RoleFilter);
+            setPage(1);
+          }}
+        >
           <SelectTrigger className="w-full sm:w-auto sm:min-w-[140px]">
             <SelectValue />
           </SelectTrigger>
@@ -338,7 +360,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
         <>
           {/* Mobile cards */}
           <div className="md:hidden space-y-2">
-            {filtered.map((member) => (
+            {visible.map((member) => (
               <MobileCard
                 key={member.id}
                 member={member}
@@ -391,7 +413,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((member) => (
+                {visible.map((member) => (
                   <TableRow
                     key={member.id}
                     data-state={selected.has(member.id) ? "selected" : undefined}
@@ -459,6 +481,14 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
               </TableBody>
             </Table>
           </div>
+          <ListPagination
+            page={page}
+            total={filtered.length}
+            pageSize={PAGE_SIZE.people}
+            itemLabel="people"
+            label="People pages"
+            onPageChange={setPage}
+          />
         </>
       )}
 
@@ -617,16 +647,21 @@ function SortButton({
 }) {
   const active = current === field;
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="xs"
       onClick={() => onSort(field)}
+      aria-label={`Sort by ${field}${active ? (asc ? ", ascending" : ", descending") : ""}`}
       className={cn(
-        "text-xs font-medium hover:text-foreground transition-colors",
+        "-ml-2 font-medium hover:bg-transparent hover:text-foreground dark:hover:bg-transparent",
         active ? "text-foreground" : "text-muted-foreground",
       )}
     >
       {children}
-      <span className={cn("ml-0.5", !active && "invisible")}>{asc ? "↑" : "↓"}</span>
-    </button>
+      <span aria-hidden className={cn("ml-0.5", !active && "invisible")}>
+        {asc ? "↑" : "↓"}
+      </span>
+    </Button>
   );
 }
 
@@ -898,11 +933,13 @@ function AddMemberDialog({
               <p className="text-sm text-muted-foreground py-2">No users found.</p>
             )}
             {results.map((user) => (
-              <button
+              <Button
                 key={user.id}
+                variant="ghost"
+                aria-pressed={selectedUser?.id === user.id}
                 onClick={() => setSelectedUser(user)}
                 className={cn(
-                  "w-full flex items-center gap-2 p-2 rounded-md hover:bg-muted transition-colors text-left",
+                  "h-auto w-full justify-start gap-2 p-2 text-left font-normal whitespace-normal hover:bg-muted",
                   selectedUser?.id === user.id && "bg-muted ring-1 ring-primary",
                 )}
               >
@@ -921,7 +958,7 @@ function AddMemberDialog({
                 {selectedUser?.id === user.id && (
                   <UserPlus className="h-4 w-4 text-primary shrink-0" />
                 )}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
