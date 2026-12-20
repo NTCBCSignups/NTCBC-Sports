@@ -1,11 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 
 export function LoadingAdminContent() {
   return (
     <div className="flex-1 min-w-0 space-y-4 animate-in fade-in duration-300">
       <div className="flex items-center gap-3 py-4">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Spinner aria-hidden="true" className="size-5 text-muted-foreground" />
         <span className="text-sm text-muted-foreground">Loading...</span>
       </div>
 

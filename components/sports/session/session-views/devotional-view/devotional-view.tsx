@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { SessionViewProps } from "../interfaces";
@@ -145,8 +146,8 @@ export default function DevotionalView({ viewData, isSessionAdmin: isAdmin }: Se
       {/* Mobile: toggle on its own row above title; Desktop: inline with title */}
       {isAdmin && (
         <div className="flex justify-end sm:hidden">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <span className="text-xs text-muted-foreground">
+          <Label className="cursor-pointer">
+            <span className="text-xs font-normal text-muted-foreground">
               {facilitatorView ? "Facilitator View" : "Player View"}
             </span>
             <Switch
@@ -154,14 +155,14 @@ export default function DevotionalView({ viewData, isSessionAdmin: isAdmin }: Se
               onCheckedChange={setFacilitatorView}
               aria-label="Toggle between facilitator and player view"
             />
-          </label>
+          </Label>
         </div>
       )}
       <div className="flex items-center justify-between gap-3">
         {data.title && <h2 className="font-bold text-lg text-foreground">{data.title}</h2>}
         {isAdmin && (
-          <label className="hidden sm:flex items-center gap-2 shrink-0 cursor-pointer">
-            <span className="text-xs text-muted-foreground">
+          <Label className="hidden shrink-0 cursor-pointer sm:flex">
+            <span className="text-xs font-normal text-muted-foreground">
               {facilitatorView ? "Facilitator View" : "Player View"}
             </span>
             <Switch
@@ -169,7 +170,7 @@ export default function DevotionalView({ viewData, isSessionAdmin: isAdmin }: Se
               onCheckedChange={setFacilitatorView}
               aria-label="Toggle between facilitator and player view"
             />
-          </label>
+          </Label>
         )}
       </div>
 

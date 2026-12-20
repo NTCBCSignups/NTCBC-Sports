@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface TabPill {
@@ -46,21 +47,20 @@ export default function SessionTabPills({
         }
 
         return (
-          <button
+          <Button
             key={tab.value}
             type="button"
             role="tab"
             aria-selected={selected}
+            variant={selected ? "default" : "ghost"}
             onClick={() => onSelect?.(tab.value)}
             className={cn(
-              "rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              selected
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-muted text-foreground hover:bg-accent",
+              "h-auto rounded-full px-5 py-2.5 font-semibold",
+              selected ? "shadow-sm" : "bg-muted text-foreground",
             )}
           >
             {tab.label}
-          </button>
+          </Button>
         );
       })}
     </div>

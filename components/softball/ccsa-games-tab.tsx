@@ -4,7 +4,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Trash2 } from "lucide-react";
 import { colors, statusColors, feedback } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -19,6 +29,9 @@ import {
 } from "@/lib/softball/ccsa-sync";
 import { getCcsaGamesPreview } from "@/lib/softball/ccsa-preview";
 import type { GamesPreview } from "@/lib/softball/ccsa-preview";
+
+// Compact uppercase header cells; the shadcn default is a 40px-tall foreground cell.
+const headClass = "h-auto px-4 py-2 text-muted-foreground";
 
 interface CcsaGamesTabProps {
   gamesPreview: GamesPreview | null;
@@ -184,65 +197,65 @@ export default function CcsaGamesTab({
             {gamesPreview.games.length} games
           </p>
 
-          <div className="rounded-lg border overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-xs text-muted-foreground uppercase">
-                <tr>
-                  <th className="px-4 py-2">Game</th>
-                  <th className="px-4 py-2">Date & Time</th>
-                  <th className="px-4 py-2 hidden md:table-cell">Location</th>
-                  <th className="sticky right-0 bg-muted px-4 py-2 border-l">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+          <div className="rounded-lg border overflow-hidden">
+            <Table>
+              <TableHeader className="bg-muted text-xs uppercase">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className={headClass}>Game</TableHead>
+                  <TableHead className={headClass}>Date & Time</TableHead>
+                  <TableHead className={cn(headClass, "hidden md:table-cell")}>Location</TableHead>
+                  <TableHead className={cn(headClass, "sticky right-0 bg-muted border-l")}>
+                    Status
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {gamesPreview.games.map((row) => (
-                  <tr
+                  <TableRow
                     key={row.gamecode}
-                    className={
-                      row.status === "past" ||
-                      row.status === "not_found" ||
-                      row.status === "cancelled"
-                        ? "opacity-50"
-                        : undefined
-                    }
+                    className={cn(
+                      "hover:bg-transparent",
+                      (row.status === "past" ||
+                        row.status === "not_found" ||
+                        row.status === "cancelled") &&
+                        "opacity-50",
+                    )}
                   >
-                    <td className="px-4 py-2 whitespace-nowrap">
+                    <TableCell className="px-4">
                       <div className="flex items-center gap-2">
                         {row.status === "stale" && row.staleSessionId && (
-                          <input
-                            type="checkbox"
+                          <Checkbox
+                            aria-label={`Select ${row.title} to cancel`}
                             checked={selectedStale.has(row.staleSessionId)}
-                            onChange={(e) => {
+                            onCheckedChange={(checked) => {
                               const sid = row.staleSessionId!;
                               setSelectedStale((prev) => {
                                 const next = new Set(prev);
-                                if (e.target.checked) next.add(sid);
+                                if (checked === true) next.add(sid);
                                 else next.delete(sid);
                                 return next;
                               });
                             }}
-                            className="rounded"
                           />
                         )}
                         {row.status === "update" && row.needsConfirmation && (
-                          <input
-                            type="checkbox"
+                          <Checkbox
+                            aria-label={`Confirm update for ${row.title}`}
                             checked={confirmedUpdates.has(row.gamecode)}
-                            onChange={(e) => {
+                            onCheckedChange={(checked) => {
                               setConfirmedUpdates((prev) => {
                                 const next = new Set(prev);
-                                if (e.target.checked) next.add(row.gamecode);
+                                if (checked === true) next.add(row.gamecode);
                                 else next.delete(row.gamecode);
                                 return next;
                               });
                             }}
-                            className="rounded"
                           />
                         )}
                         {row.title}
                       </div>
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-4">
                       {row.status === "update" && row.oldDate ? (
                         <>
                           <div className="text-muted-foreground line-through text-xs">
@@ -257,8 +270,8 @@ export default function CcsaGamesTab({
                           {row.date} {row.time}
                         </span>
                       )}
-                    </td>
-                    <td className="px-4 py-2 text-muted-foreground hidden md:table-cell">
+                    </TableCell>
+                    <TableCell className="px-4 whitespace-normal text-muted-foreground hidden md:table-cell">
                       {row.status === "update" && row.oldLocation ? (
                         <>
                           <div className="line-through text-xs">{row.oldLocation}</div>
@@ -267,8 +280,8 @@ export default function CcsaGamesTab({
                       ) : (
                         row.location || "—"
                       )}
-                    </td>
-                    <td className="sticky right-0 bg-card border-l px-4 py-2">
+                    </TableCell>
+                    <TableCell className="sticky right-0 bg-card border-l px-4 whitespace-normal">
                       {row.status === "synced" && (
                         <span className={`inline-flex items-center gap-1 ${colors.success}`}>
                           <Check className="h-3.5 w-3.5" />
@@ -313,11 +326,11 @@ export default function CcsaGamesTab({
                           Mismatch
                         </Badge>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {gamesPreview.games.some((g) => g.status === "stale") && selectedStale.size > 0 && (

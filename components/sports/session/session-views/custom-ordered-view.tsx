@@ -9,6 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { EyeOff, Plus, Trash2 } from "lucide-react";
 import { DraggableList } from "@/components/shared/draggable-list";
 import { TeamMemberBadge } from "@/components/sports/badges";
@@ -16,6 +18,11 @@ import SignupSummaryHeader from "@/components/sports/signup/signup-summary-heade
 import { displayName } from "@/lib/format";
 import type { SessionViewProps, SessionViewEditorProps } from "./interfaces";
 import type { SignupRow } from "@/components/sports/session/session-signups-table";
+
+// Inline label field: Input chrome stripped so it reads as text on the spacer line.
+// Keeps Input's 16px mobile font, which stops iOS Safari zooming on focus.
+const spacerInputClass =
+  "h-auto rounded-none border-0 bg-transparent p-0 text-base text-muted-foreground shadow-none placeholder:text-muted-foreground/50 focus-visible:ring-0 md:text-xs dark:bg-transparent";
 
 const SPACER_PREFIX = "__SPACER_";
 const isSpacer = (entry: string) => entry.startsWith(SPACER_PREFIX);
@@ -457,13 +464,15 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
       <p className="text-sm text-muted-foreground">
         Drag players to set the order. Players below the divider are hidden from the view.
       </p>
-      <button
+      <Button
+        variant="outline"
+        size="sm"
         onClick={addSpacer}
-        className="flex items-center gap-1.5 text-xs font-medium border border-dashed border-border rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground hover:border-foreground/50 transition-colors cursor-pointer"
+        className="flex border-dashed text-xs text-muted-foreground shadow-none"
       >
-        <Plus className="h-3.5 w-3.5" />
+        <Plus className="size-3.5" />
         Add Spacer
-      </button>
+      </Button>
       <DraggableList
         items={visibleItems}
         onReorder={(next) => {
@@ -476,22 +485,26 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
               <>
                 <span className="flex-1 flex items-center gap-2">
                   <span className="border-t border-dashed border-muted-foreground/50 w-4 shrink-0" />
-                  <input
+                  <Input
                     type="text"
+                    aria-label="Spacer name"
                     value={item.label}
                     onChange={(e) => updateSpacerLabel("visible", index, e.target.value)}
                     placeholder="name your spacer"
-                    className="text-xs text-muted-foreground bg-transparent border-none outline-none w-full min-w-0 placeholder:text-muted-foreground/50"
+                    className={spacerInputClass}
                   />
                   <span className="border-t border-dashed border-muted-foreground/50 w-4 shrink-0" />
                 </span>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => removeItem("visible", index)}
-                  className="text-muted-foreground hover:text-destructive cursor-pointer"
+                  className="size-5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
                   title="Remove spacer"
+                  aria-label="Remove spacer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                  <Trash2 className="size-3.5" />
+                </Button>
               </>
             );
           }
@@ -501,13 +514,16 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
                 {visibleItems.slice(0, index).filter((i) => i.type === "player").length + 1}
               </span>
               <span className="text-sm flex-1">{displayName(item.signup.profiles)}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => hideItem(index)}
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                className="size-5 text-muted-foreground"
                 title="Hide player"
+                aria-label="Hide player"
               >
-                <EyeOff className="h-3.5 w-3.5" />
-              </button>
+                <EyeOff className="size-3.5" />
+              </Button>
             </>
           );
         }}
@@ -521,22 +537,26 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
               <>
                 <span className="flex-1 flex items-center gap-2">
                   <span className="border-t border-dashed border-muted-foreground/50 w-4 shrink-0" />
-                  <input
+                  <Input
                     type="text"
+                    aria-label="Spacer name"
                     value={item.label}
                     onChange={(e) => updateSpacerLabel("hidden", index, e.target.value)}
                     placeholder="name your spacer"
-                    className="text-xs text-muted-foreground bg-transparent border-none outline-none w-full min-w-0 placeholder:text-muted-foreground/50"
+                    className={spacerInputClass}
                   />
                   <span className="border-t border-dashed border-muted-foreground/50 w-4 shrink-0" />
                 </span>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => removeItem("hidden", index)}
-                  className="text-muted-foreground hover:text-destructive cursor-pointer"
+                  className="size-5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
                   title="Remove spacer"
+                  aria-label="Remove spacer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                  <Trash2 className="size-3.5" />
+                </Button>
               </>
             );
           }
@@ -544,13 +564,15 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
             <>
               <span className="font-mono text-xs text-muted-foreground w-6">—</span>
               <span className="text-sm flex-1">{displayName(item.signup.profiles)}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={() => showItem(index)}
-                className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                className="h-5 px-1.5 font-normal text-muted-foreground"
                 title="Show player"
               >
                 show
-              </button>
+              </Button>
             </>
           );
         }}

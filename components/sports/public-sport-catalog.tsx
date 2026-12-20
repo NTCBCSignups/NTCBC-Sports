@@ -5,7 +5,7 @@ import HomeFrame from "./home-frame";
 import { BlankNavigation, BrowsePending } from "./browse-progress";
 import ParticipantLink from "@/components/sports/participant-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ArrowRight, CalendarDays, Clock, Users } from "lucide-react";
 import { publicCatalogSchema, type PublicCatalog } from "@/lib/public-sport-catalog";
 import { cn } from "@/lib/utils";
@@ -41,9 +41,13 @@ export default function SportCatalog({
   const notice = refreshFailed && (
     <p role="alert">
       Could not refresh the sport schedule.{" "}
-      <button className="underline" onClick={() => window.location.reload()}>
+      <Button
+        variant="link"
+        className="h-auto p-0 text-base underline"
+        onClick={() => window.location.reload()}
+      >
         Try again
-      </button>
+      </Button>
     </p>
   );
   if (!sports?.length && navigationPreview) return <BlankNavigation />;

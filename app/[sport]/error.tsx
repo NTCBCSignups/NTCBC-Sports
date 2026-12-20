@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { RouteLink as Link } from "@/components/sports/route-navigation";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function SportError({
   error,
@@ -21,16 +22,8 @@ export default function SportError({
         There was a problem loading this sport page. The configuration may not be available.
       </p>
       <div className="flex gap-3">
-        <button
-          onClick={() => unstable_retry()}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-        >
-          Try again
-        </button>
-        <Link
-          href="/"
-          className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors"
-        >
+        <Button onClick={() => unstable_retry()}>Try again</Button>
+        <Link href="/" className={buttonVariants({ variant: "outline" })}>
           Go home
         </Link>
       </div>

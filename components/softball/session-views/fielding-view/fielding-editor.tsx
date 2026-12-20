@@ -113,12 +113,13 @@ const FieldingCell = memo(function FieldingCell({
   return (
     <td className="px-1 py-0.5">
       <div ref={wrapperRef} className="relative">
-        <input
+        <Input
           ref={inputRef}
           type="text"
           className={cn(
-            "h-7 text-base md:text-xs w-[120px] rounded-md border border-input bg-background px-2 py-1 outline-none focus:ring-1 focus:ring-ring truncate",
-            !cellValue && !open && "text-destructive/70",
+            "h-7 w-[120px] truncate px-2 text-base md:text-xs",
+            // Unassigned cells read red, including the "Unassigned" placeholder.
+            !cellValue && !open && "text-destructive/70 placeholder:text-destructive/50",
           )}
           placeholder="Unassigned"
           value={open ? inputValue : selectedName}

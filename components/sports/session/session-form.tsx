@@ -81,13 +81,15 @@ function toDatetimeLocal(iso: string): string {
 
 function QuickFillButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
+    <Button
       type="button"
-      className="cursor-pointer text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+      variant="link"
+      size="xs"
+      className="h-auto p-0 font-normal text-muted-foreground underline underline-offset-2 hover:text-foreground"
       onClick={onClick}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 

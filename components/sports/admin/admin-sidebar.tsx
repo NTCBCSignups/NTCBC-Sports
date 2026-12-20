@@ -4,6 +4,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useOptimistic, useTransition, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { type LucideIcon } from "lucide-react";
 import type { AdminTabMeta } from "@/config/config-resolver";
 import { LoadingAdminContent } from "@/components/sports/loading-content";
@@ -71,14 +72,14 @@ export default function AdminLayout({
       >
         <div className="rounded-xl border bg-card/50 p-2 space-y-1">
           {allTabs.map((tab) => (
-            <button
+            <Button
               key={tab.id}
+              variant={activeTab === tab.id ? "default" : "ghost"}
+              aria-current={activeTab === tab.id ? "page" : undefined}
               onClick={() => navigate(tab.id)}
               className={cn(
-                "flex items-center gap-2.5 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left",
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                "h-auto w-full justify-start gap-2.5 rounded-lg px-3 py-2.5 text-left",
+                activeTab === tab.id ? "shadow-sm" : "text-muted-foreground",
               )}
             >
               <tab.icon className="h-4 w-4 shrink-0" />
@@ -91,7 +92,7 @@ export default function AdminLayout({
                   {pendingRequestCount}
                 </Badge>
               )}
-            </button>
+            </Button>
           ))}
         </div>
       </nav>
@@ -104,14 +105,14 @@ export default function AdminLayout({
           aria-label="Admin navigation"
         >
           {allTabs.map((tab) => (
-            <button
+            <Button
               key={tab.id}
+              variant={activeTab === tab.id ? "default" : "ghost"}
+              aria-current={activeTab === tab.id ? "page" : undefined}
               onClick={() => navigate(tab.id)}
               className={cn(
-                "flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors min-h-[44px]",
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground bg-muted hover:bg-accent",
+                "h-auto min-h-[44px] gap-1.5 rounded-full px-3.5 py-2.5 has-[>svg]:px-3.5",
+                activeTab === tab.id ? "shadow-sm" : "bg-muted text-muted-foreground",
               )}
             >
               <tab.icon className="h-4 w-4 shrink-0" />
@@ -124,7 +125,7 @@ export default function AdminLayout({
                   {pendingRequestCount}
                 </Badge>
               )}
-            </button>
+            </Button>
           ))}
         </nav>
         {/* Scroll fade hint */}
