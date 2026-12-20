@@ -105,8 +105,7 @@ export default function CustomOrderedView({
 // ── Helpers for multi-column layout ─────────────────────────────
 
 type OrderEntry =
-  | { type: "player"; signup: SignupRow }
-  | { type: "spacer"; id: string; label: string };
+  { type: "player"; signup: SignupRow } | { type: "spacer"; id: string; label: string };
 type Group = { label: string; entries: Extract<OrderEntry, { type: "player" }>[] };
 
 /** Split entries into groups separated by spacers. */

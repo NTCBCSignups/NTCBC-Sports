@@ -10,8 +10,8 @@ const config: KnipConfig = {
   project: ["**/*.{ts,tsx}"],
   ignore: ["__tests__/**"],
   ignoreDependencies: ["tw-animate-css", "tailwindcss"],
-  // System tools (qrencode, ifconfig, awk) used in npm scripts are not npm packages
-  ignoreBinaries: ["qrencode", "ifconfig", "awk"],
+  // System tools (qrencode, ifconfig) used in npm scripts are not npm packages
+  ignoreBinaries: ["qrencode", "ifconfig"],
   rules: {
     // Fail on structural issues (dead files, missing deps)
     files: "error",

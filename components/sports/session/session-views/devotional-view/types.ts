@@ -1,11 +1,6 @@
 /** Section types available for devotionals. */
 export type DevotionalSectionType =
-  | "iceBreaker"
-  | "passage"
-  | "bigIdea"
-  | "discussion"
-  | "closingReflection"
-  | "custom";
+  "iceBreaker" | "passage" | "bigIdea" | "discussion" | "closingReflection" | "custom";
 
 /** Metadata for each section type: emoji + default display title. */
 export const SECTION_META: Record<DevotionalSectionType, { emoji: string; defaultTitle: string }> =
