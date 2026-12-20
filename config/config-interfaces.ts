@@ -97,7 +97,6 @@ export interface SportConfig {
     mapsLink?: string;
   };
   day: string;
-  organizers: string;
   waiverLink?: string;
   notes: string[];
   responseTable?: ResponseTableConfig;
@@ -127,7 +126,6 @@ export interface ResolvedSportConfig extends Omit<SportConfig, "tabs"> {
  */
 export interface SportConfigPayload {
   day?: string;
-  organizers?: string;
   location?: SportConfig["location"];
   waiverLink?: string;
   notes?: string[];

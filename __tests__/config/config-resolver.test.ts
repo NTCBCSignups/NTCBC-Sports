@@ -59,9 +59,13 @@ describe("sportConfigFromDbRow", () => {
     expect(sportConfigFromDbRow(row)).toBeNull();
   });
 
-  it("returns null when organizers is empty", () => {
-    const row = { ...VALID_DB_ROW, config: { ...VALID_DB_ROW.config, organizers: "" } };
-    expect(sportConfigFromDbRow(row)).toBeNull();
+  it("ignores the legacy free-text organizers key", () => {
+    const row = {
+      ...VALID_DB_ROW,
+      config: { ...VALID_DB_ROW.config, organizers: "" } as typeof VALID_DB_ROW.config,
+    };
+    expect(sportConfigFromDbRow(row)).not.toBeNull();
+    expect(sportConfigFromDbRow(row)).not.toHaveProperty("organizers");
   });
 
   it("returns null when notes is not an array", () => {

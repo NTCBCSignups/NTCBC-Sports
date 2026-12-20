@@ -48,7 +48,11 @@ import type {
   TabDialogMode,
 } from "./types";
 
-export default function SportConfigForm({ sport, initialConfig }: SportConfigFormProps) {
+export default function SportConfigForm({
+  sport,
+  initialConfig,
+  organizers,
+}: SportConfigFormProps) {
   const initialState = useMemo(
     () => buildInitialState(sport, initialConfig),
     [sport, initialConfig],
@@ -56,12 +60,12 @@ export default function SportConfigForm({ sport, initialConfig }: SportConfigFor
 
   return (
     <Configurator draftKey={`settings:${sport}`} serverState={initialState}>
-      <SportConfigFormInner sport={sport} />
+      <SportConfigFormInner sport={sport} organizers={organizers} />
     </Configurator>
   );
 }
 
-function SportConfigFormInner({ sport }: { sport: string }) {
+function SportConfigFormInner({ sport, organizers }: { sport: string; organizers?: string }) {
   const {
     draft: state,
     setDraft,
@@ -200,7 +204,6 @@ function SportConfigFormInner({ sport }: { sport: string }) {
       emoji: state.emoji,
       type: state.type,
       day: state.day,
-      organizers: state.organizers,
       waiverLink: state.waiverLink,
       locationName: state.locationName,
       locationAddress: state.locationAddress,
@@ -359,7 +362,6 @@ function SportConfigFormInner({ sport }: { sport: string }) {
       type: state.type.trim(),
       description: state.description.trim() || undefined,
       day: state.day.trim(),
-      organizers: state.organizers.trim(),
       waiverLink: state.waiverLink.trim() || undefined,
       location: {
         name: state.locationName.trim(),
@@ -702,6 +704,7 @@ function SportConfigFormInner({ sport }: { sport: string }) {
       <RestoreBanner />
 
       <GeneralSettingsSection
+        organizers={organizers}
         state={state}
         setState={setState}
         fieldErrors={fieldErrors}

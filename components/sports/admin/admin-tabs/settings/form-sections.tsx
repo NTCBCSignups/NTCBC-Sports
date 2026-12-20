@@ -106,6 +106,7 @@ function validInputClass(
 }
 
 interface GeneralSettingsSectionProps {
+  organizers?: string;
   state: SportConfigFormState;
   setState: Dispatch<SetStateAction<SportConfigFormState>>;
   fieldErrors: FieldErrors;
@@ -121,6 +122,7 @@ interface GeneralSettingsSectionProps {
  * - Card boundaries leverage Gestalt common-regions principle for stronger visual grouping
  */
 export function GeneralSettingsSection({
+  organizers,
   state,
   setState,
   fieldErrors,
@@ -269,17 +271,12 @@ export function GeneralSettingsSection({
             <FieldError error={fieldErrors.day} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="organizers">Organisers</Label>
-            <Input
-              id="organizers"
-              value={state.organizers}
-              className={validInputClass("organizers", fieldErrors, touchedFields)}
-              onChange={(event) =>
-                setState((prev) => ({ ...prev, organizers: event.target.value }))
-              }
-              onBlur={() => onBlur("organizers")}
-            />
-            <FieldError error={fieldErrors.organizers} />
+            <p className="text-sm leading-none font-medium">Leaders</p>
+            <p className="text-sm text-foreground">{organizers ?? "No leaders yet"}</p>
+            <p className="text-xs text-muted-foreground">
+              Shown on every session. Leaders are the people with the Admin role for this sport;
+              change them in the People tab.
+            </p>
           </div>
         </div>
       </SettingsCard>

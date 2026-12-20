@@ -9,6 +9,7 @@ import {
 } from "@/config/config-resolver";
 import { getSession } from "@/lib/get-data";
 import { getSessionDetail } from "@/lib/get-session-detail";
+import { getSportOrganizers } from "@/lib/get-organizers";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { scheduleKey, showsAttendance } from "@/lib/schedule-snapshot";
 import { sessionSummary, type SessionSummary } from "@/lib/session-summary";
@@ -53,15 +54,16 @@ async function LiveSession({
   id: string;
   userId: string | null;
 }) {
-  const [config, session, role] = await Promise.all([
+  const [config, session, role, organizers] = await Promise.all([
     getResolvedSportConfig(sport),
     getSession(id),
     userId ? getCachedUserSportRole(userId, sport).then((result) => result.role) : Role.anon,
+    getSportOrganizers(sport),
   ]);
   if (!config) notFound();
   const tab = getResolvedTab(config, session?.session_type ?? "");
   if (!session || session.sport !== sport || role < tab.permissions.view) redirect(`/${sport}`);
-  const summary = sessionSummary(session, tab, `${config.emoji} ${config.name}`, config.organizers);
+  const summary = sessionSummary(session, tab, `${config.emoji} ${config.name}`, organizers);
   const shell = (
     <SessionScreen summary={summary}>
       {userId && role >= tab.permissions.signup && showsAttendance(session.alt_session_views) && (

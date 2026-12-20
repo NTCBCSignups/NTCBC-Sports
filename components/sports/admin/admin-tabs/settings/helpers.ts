@@ -104,7 +104,6 @@ export function buildInitialState(
     type: config.type,
     description: config.description ?? "",
     day: config.day,
-    organizers: config.organizers,
     waiverLink: config.waiverLink ?? "",
     locationName: config.location.name,
     locationAddress: config.location.address,

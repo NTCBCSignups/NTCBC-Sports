@@ -57,7 +57,6 @@ export function sportConfigFromDbRow(row: SportConfigDbRow): SportConfig | null 
   const payload = row.config;
 
   if (!isNonEmptyString(payload.day)) return null;
-  if (!isNonEmptyString(payload.organizers)) return null;
   if (!isStringArray(payload.notes)) return null;
   if (!isLocation(payload.location)) return null;
 
@@ -68,7 +67,6 @@ export function sportConfigFromDbRow(row: SportConfigDbRow): SportConfig | null 
     type: row.type,
     description: row.description ?? undefined,
     day: payload.day,
-    organizers: payload.organizers,
     location: payload.location,
     waiverLink: payload.waiverLink,
     notes: payload.notes,
