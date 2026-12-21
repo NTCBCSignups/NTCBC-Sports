@@ -7,6 +7,7 @@ import { adminUpdateSignupStatus } from "@/lib/actions/signups";
 import SessionSignupsTable, {
   type SignupRow,
 } from "@/components/sports/session/session-signups-table";
+import { Hint } from "@/components/shared/hint";
 import { colors } from "@/lib/styles";
 import { toast } from "sonner";
 
@@ -49,27 +50,31 @@ export default function AdminSessionSignups({
       renderActions={(signup) => (
         <div className="flex justify-end gap-1.5">
           {signup.status === "waitlisted" && (
+            <Hint label="Promote to confirmed">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handlePromote(signup.id)}
+                disabled={pending === signup.id}
+                aria-label="Promote to confirmed"
+                className="h-10 w-10"
+              >
+                <ArrowUp className="h-4 w-4" />
+              </Button>
+            </Hint>
+          )}
+          <Hint label="Remove signup">
             <Button
               variant="ghost"
-              size="sm"
-              onClick={() => handlePromote(signup.id)}
+              size="icon"
+              onClick={() => handleCancel(signup.id)}
               disabled={pending === signup.id}
-              title="Promote to confirmed"
-              className="h-10 w-10"
+              aria-label="Remove signup"
+              className={`${colors.destructiveHover} h-10 w-10`}
             >
-              <ArrowUp className="h-4 w-4" />
+              <X className="h-4 w-4" />
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleCancel(signup.id)}
-            disabled={pending === signup.id}
-            title="Remove signup"
-            className={`${colors.destructiveHover} h-10 w-10`}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          </Hint>
         </div>
       )}
     />

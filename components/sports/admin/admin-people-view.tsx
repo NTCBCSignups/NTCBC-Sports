@@ -4,7 +4,15 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -55,7 +63,7 @@ import { formatDate } from "@/lib/format";
 import { PAGE_SIZE, clampPage, pageSlice } from "@/lib/pagination";
 import { colors } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { Search, UserPlus, MoreVertical, UserMinus, Crown } from "lucide-react";
+import { Search, UserPlus, MoreVertical, UserMinus, Crown, Users } from "lucide-react";
 import { toast } from "sonner";
 import {
   updateMemberRole,
@@ -353,9 +361,21 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
 
       {/* Members List */}
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-4">
-          {search || roleFilter !== "all" ? "No members match your filters." : "No members yet."}
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Users />
+            </EmptyMedia>
+            <EmptyTitle>
+              {search || roleFilter !== "all" ? "No members match your filters" : "No members yet"}
+            </EmptyTitle>
+            <EmptyDescription>
+              {search || roleFilter !== "all"
+                ? "Try a different search or role."
+                : "Add a member to get started."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           {/* Mobile cards */}
@@ -379,7 +399,11 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
               <TableHeader>
                 <TableRow className="bg-muted/50">
                   <TableHead className="w-10">
-                    <Checkbox checked={allSelected} onCheckedChange={toggleAll} />
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={toggleAll}
+                      aria-label="Select all members on this page"
+                    />
                   </TableHead>
                   <TableHead>
                     <SortButton current={sortKey} asc={sortAsc} field="name" onSort={handleSort}>
@@ -422,6 +446,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
                       <Checkbox
                         checked={selected.has(member.id)}
                         onCheckedChange={() => toggleOne(member.id)}
+                        aria-label={`Select ${member.fullName ?? member.email ?? "member"}`}
                       />
                     </TableCell>
                     <TableCell>
@@ -566,8 +591,12 @@ function MobileCard({
   disabled: boolean;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-3 flex items-center gap-3">
-      <Checkbox checked={selected} onCheckedChange={onToggle} />
+    <Card className="flex-row items-center gap-3 rounded-lg p-3 shadow-none">
+      <Checkbox
+        checked={selected}
+        onCheckedChange={onToggle}
+        aria-label={`Select ${member.fullName ?? member.email ?? "member"}`}
+      />
       <Avatar className="h-8 w-8 shrink-0">
         <AvatarImage src={member.avatarUrl ?? undefined} />
         <AvatarFallback className="text-xs">
@@ -597,7 +626,7 @@ function MobileCard({
         {member.totalSignups}
       </div>
       <RowActions onEditRole={onEditRole} onRemove={onRemove} disabled={disabled} />
-    </div>
+    </Card>
   );
 }
 
@@ -615,6 +644,7 @@ function RowActions({
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-10 w-10" disabled={disabled}>
           <MoreVertical className="h-4 w-4" />
+          <span className="sr-only">Member actions</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

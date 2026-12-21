@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Hint } from "@/components/shared/hint";
 import { colors, toastClasses } from "@/lib/styles";
 
 interface DeleteSessionButtonProps {
@@ -52,26 +53,28 @@ export default function DeleteSessionButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        {asMenuItem ? (
-          <DropdownMenuItem
-            onSelect={(e) => e.preventDefault()}
-            className="text-destructive focus:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Delete
-          </DropdownMenuItem>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={colors.destructiveHover}
-            title="Delete session"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
-      </AlertDialogTrigger>
+      <Hint label={asMenuItem ? undefined : "Delete session"}>
+        <AlertDialogTrigger asChild>
+          {asMenuItem ? (
+            <DropdownMenuItem
+              onSelect={(e) => e.preventDefault()}
+              className="text-destructive focus:text-destructive"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </DropdownMenuItem>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Delete session"
+              className={`${colors.destructiveHover} h-10 w-10`}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </AlertDialogTrigger>
+      </Hint>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this session?</AlertDialogTitle>

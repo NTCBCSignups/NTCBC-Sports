@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -11,7 +12,7 @@ export function LoadingAdminContent() {
 
       <div className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-lg border bg-card px-4 py-3 space-y-3">
+          <Card key={i} className="gap-3 rounded-lg px-4 py-3 shadow-none">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <Skeleton className="h-5 w-40" />
@@ -22,7 +23,7 @@ export function LoadingAdminContent() {
                 <Skeleton className="h-5 w-12 rounded-full" />
               </div>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

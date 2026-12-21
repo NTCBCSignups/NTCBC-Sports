@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Hint } from "@/components/shared/hint";
 import { colors } from "@/lib/styles";
 
 interface CancelSessionButtonProps {
@@ -58,23 +59,30 @@ export default function CancelSessionButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        {asMenuItem ? (
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-            <XCircle className="h-4 w-4 mr-2" />
-            Cancel Session
-          </DropdownMenuItem>
-        ) : variant === "icon" ? (
-          <Button variant="ghost" size="sm" className={colors.warningHover} title="Cancel session">
-            <XCircle className="h-4 w-4" />
-          </Button>
-        ) : (
-          <Button variant="outline" size="sm" className={`${colors.warning}`}>
-            <XCircle className="h-4 w-4 mr-1.5" />
-            Cancel
-          </Button>
-        )}
-      </AlertDialogTrigger>
+      <Hint label={!asMenuItem && variant === "icon" ? "Cancel session" : undefined}>
+        <AlertDialogTrigger asChild>
+          {asMenuItem ? (
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+              <XCircle className="h-4 w-4 mr-2" />
+              Cancel Session
+            </DropdownMenuItem>
+          ) : variant === "icon" ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Cancel session"
+              className={`${colors.warningHover} h-10 w-10`}
+            >
+              <XCircle className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className={`${colors.warning}`}>
+              <XCircle className="h-4 w-4 mr-1.5" />
+              Cancel
+            </Button>
+          )}
+        </AlertDialogTrigger>
+      </Hint>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel this session?</AlertDialogTitle>

@@ -22,15 +22,19 @@ Every control comes from `components/ui`. Do not hand-roll a `<button>`,
 `components/`. ESLint fails the build if you do (`no-restricted-syntax` in
 `eslint.config.mjs`). The same goes for the things lint cannot see:
 
-| Need                         | Use                                             |
-| ---------------------------- | ----------------------------------------------- |
-| Loading indicator            | `Spinner`                                       |
-| "Nothing here" block         | `Empty` and its parts                           |
-| Segmented control, pill tabs | `ToggleGroup`                                   |
-| Hover hint                   | `Tooltip`, inside a `TooltipProvider`           |
-| Paged list                   | `ListPagination` (below)                        |
-| Status pill                  | `Badge`, or the app's `StatusBadge` for signups |
-| Modal or confirmation        | `Dialog`, `AlertDialog`                         |
+| Need                         | Use                                                              |
+| ---------------------------- | ---------------------------------------------------------------- |
+| Loading indicator            | `Spinner`                                                        |
+| "Nothing here" block         | `Empty` and its parts                                            |
+| Segmented control, pill tabs | `ToggleGroup`                                                    |
+| Multi-select filter          | `DropdownMenu` with `DropdownMenuCheckboxItem`                   |
+| Date, time, date and time    | `DatePicker`, `TimePicker`, `DateTimePicker` (shared)            |
+| Hint on an icon-only button  | `Hint` (shared), plus an `aria-label`; not the `title` attribute |
+| Side navigation              | `Sidebar` parts (see the admin panel)                            |
+| Card-like box                | `Card`, not a `div` with border and background classes           |
+| Paged list                   | `ListPagination` (below)                                         |
+| Status pill                  | `Badge`, or the app's `StatusBadge` for signups                  |
+| Modal or confirmation        | `Dialog`, `AlertDialog`                                          |
 
 A raw element is allowed only where the shadcn component cannot work, with an
 `eslint-disable-next-line` comment that says why. There is one today: the
@@ -56,8 +60,12 @@ fielding grid in `fielding-shared.tsx`.
     zoom on focus.
   - `popover.tsx`: exports `PopoverArrow`, used by the changelog widget.
 - Composites built from several shadcn parts (`FormDialog`,
-  `CollapsibleSection`, `ListPagination`, `ScrollablePills` and so on) live in
-  `components/shared`, never in `components/ui`.
+  `CollapsibleSection`, `ListPagination`, `ScrollablePills`, the date and time
+  pickers, `Hint` and so on) live in `components/shared`, never in
+  `components/ui`.
+- Do not use native `type="date"`, `type="time"` or `type="datetime-local"`
+  inputs. The shared pickers store the same string values (`YYYY-MM-DD`,
+  `HH:mm`, `YYYY-MM-DDTHH:mm`); the conversions are in `lib/date-time-input.ts`.
 - Radix comes from the single `radix-ui` package. Do not add
   `@radix-ui/react-*` packages.
 - `cn` comes from `@/lib/utils`. Do not add `clsx` or `tailwind-merge`.

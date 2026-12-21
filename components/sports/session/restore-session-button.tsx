@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { RotateCcw } from "lucide-react";
 import { restoreSession } from "@/lib/actions/sessions";
+import { Hint } from "@/components/shared/hint";
 import { colors } from "@/lib/styles";
 
 interface RestoreSessionButtonProps {
@@ -52,16 +53,18 @@ export default function RestoreSessionButton({
 
   if (variant === "icon") {
     return (
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={handleRestore}
-        disabled={pending}
-        className={colors.successHover}
-        title="Restore session"
-      >
-        <RotateCcw className="h-4 w-4" />
-      </Button>
+      <Hint label="Restore session">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleRestore}
+          disabled={pending}
+          aria-label="Restore session"
+          className={`${colors.successHover} h-10 w-10`}
+        >
+          <RotateCcw className="h-4 w-4" />
+        </Button>
+      </Hint>
     );
   }
 
