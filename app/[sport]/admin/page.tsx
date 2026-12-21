@@ -96,17 +96,15 @@ export default async function AdminPage({
 
       <h1 className="text-3xl font-bold text-foreground">{config.name} Admin</h1>
 
-      <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-        <NavigationBoundary fallback={<LoadingAdminContent />}>
-          <AdminShell
-            sport={sport}
-            userId={user.id}
-            requestedTab={tab}
-            page={parsePage(page)}
-            config={config}
-          />
-        </NavigationBoundary>
-      </div>
+      <NavigationBoundary fallback={<LoadingAdminContent />}>
+        <AdminShell
+          sport={sport}
+          userId={user.id}
+          requestedTab={tab}
+          page={parsePage(page)}
+          config={config}
+        />
+      </NavigationBoundary>
     </div>
   );
 }
