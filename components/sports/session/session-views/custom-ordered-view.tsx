@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EyeOff, Plus, Trash2 } from "lucide-react";
 import { DraggableList } from "@/components/shared/draggable-list";
+import { Hint } from "@/components/shared/hint";
 import { TeamMemberBadge } from "@/components/sports/badges";
 import SignupSummaryHeader from "@/components/sports/signup/signup-summary-header";
 import { displayName } from "@/lib/format";
@@ -495,16 +496,17 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
                   />
                   <span className="border-t border-dashed border-muted-foreground/50 w-4 shrink-0" />
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => removeItem("visible", index)}
-                  className="size-5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-                  title="Remove spacer"
-                  aria-label="Remove spacer"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
+                <Hint label="Remove spacer">
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => removeItem("visible", index)}
+                    className="size-5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+                    aria-label="Remove spacer"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </Hint>
               </>
             );
           }
@@ -514,16 +516,17 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
                 {visibleItems.slice(0, index).filter((i) => i.type === "player").length + 1}
               </span>
               <span className="text-sm flex-1">{displayName(item.signup.profiles)}</span>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => hideItem(index)}
-                className="size-5 text-muted-foreground"
-                title="Hide player"
-                aria-label="Hide player"
-              >
-                <EyeOff className="size-3.5" />
-              </Button>
+              <Hint label="Hide player">
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => hideItem(index)}
+                  className="size-5 text-muted-foreground"
+                  aria-label="Hide player"
+                >
+                  <EyeOff className="size-3.5" />
+                </Button>
+              </Hint>
             </>
           );
         }}
@@ -547,16 +550,17 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
                   />
                   <span className="border-t border-dashed border-muted-foreground/50 w-4 shrink-0" />
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => removeItem("hidden", index)}
-                  className="size-5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-                  title="Remove spacer"
-                  aria-label="Remove spacer"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
+                <Hint label="Remove spacer">
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => removeItem("hidden", index)}
+                    className="size-5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+                    aria-label="Remove spacer"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </Hint>
               </>
             );
           }
@@ -569,7 +573,7 @@ export function CustomOrderedEditor({ signups, viewData, ref }: SessionViewEdito
                 size="xs"
                 onClick={() => showItem(index)}
                 className="h-5 px-1.5 font-normal text-muted-foreground"
-                title="Show player"
+                aria-label="Show player"
               >
                 show
               </Button>

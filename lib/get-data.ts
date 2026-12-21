@@ -182,21 +182,31 @@ export async function getUserPastSessionCounts(
   return new Map(counts.filter(([, count]) => count > 0));
 }
 
-/** Signups (with profile info) for several sessions in one query, grouped by session. */
+/** PostgREST returns at most this many rows per request by default. */
+const SIGNUP_BATCH = 1000;
+
+/** Signups (with profile info) for several sessions, grouped by session. */
 export async function getSignupsForSessions(sessionIds: string[]) {
   const grouped = new Map<string, Awaited<ReturnType<typeof getSessionSignups>>>();
   if (sessionIds.length === 0) return grouped;
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("signups")
-    .select("*, profiles(id, email, full_name, avatar_url, role, created_at, updated_at)")
-    .in("session_id", sessionIds)
-    .order("created_at", { ascending: true });
-  if (error) throw new Error("Could not load session signups", { cause: error });
-  for (const signup of data) {
-    const rows = grouped.get(signup.session_id) ?? [];
-    rows.push({ ...signup, profiles: asProfile(signup.profiles) });
-    grouped.set(signup.session_id, rows);
+  // One request returns at most SIGNUP_BATCH rows, so walk the result in
+  // batches. A page of busy sessions would otherwise lose its newest signups.
+  for (let from = 0; ; from += SIGNUP_BATCH) {
+    const { data, error } = await supabase
+      .from("signups")
+      .select("*, profiles(id, email, full_name, avatar_url, role, created_at, updated_at)")
+      .in("session_id", sessionIds)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + SIGNUP_BATCH - 1);
+    if (error) throw new Error("Could not load session signups", { cause: error });
+    for (const signup of data) {
+      const rows = grouped.get(signup.session_id) ?? [];
+      rows.push({ ...signup, profiles: asProfile(signup.profiles) });
+      grouped.set(signup.session_id, rows);
+    }
+    if (data.length < SIGNUP_BATCH) break;
   }
   return grouped;
 }

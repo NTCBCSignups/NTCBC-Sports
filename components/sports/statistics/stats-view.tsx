@@ -196,28 +196,31 @@ export default function StatsView({
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <MetricTile
-                label="Total players"
-                value={players.length}
-                detail="Responded to a session"
-              />
-              <MetricTile
-                label="Active regulars"
-                value={counts.regular}
-                detail={`${windows.regularMin}+ signups`}
-              />
-              <MetricTile
-                label="Newcomers"
-                value={counts.newcomer}
-                detail={`First signup in the last ${sessionCountLabel(windows.recent)}`}
-              />
-              <MetricTile
-                label="Stopped coming"
-                value={counts.stopped}
-                detail={`None in the last ${sessionCountLabel(windows.recent)}`}
-              />
-            </div>
+            {/* The tiles describe the sessions in view, so they go when there are none. */}
+            {sessions.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <MetricTile
+                  label="Total players"
+                  value={players.length}
+                  detail="Responded to a session"
+                />
+                <MetricTile
+                  label="Active regulars"
+                  value={counts.regular}
+                  detail={`${windows.regularMin}+ signups`}
+                />
+                <MetricTile
+                  label="Newcomers"
+                  value={counts.newcomer}
+                  detail={`First signup in the last ${sessionCountLabel(windows.recent)}`}
+                />
+                <MetricTile
+                  label="Stopped coming"
+                  value={counts.stopped}
+                  detail={`None in the last ${sessionCountLabel(windows.recent)}`}
+                />
+              </div>
+            )}
 
             {sessions.length === 0 ? (
               <Empty className="border">

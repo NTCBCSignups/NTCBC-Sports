@@ -122,6 +122,19 @@ export function sessionToFormState(
   };
 }
 
+/** Sign-ups close when the session ends. Empty until both parts are known. */
+function defaultSignupClose({ date, time_end }: Pick<SessionFormState, "date" | "time_end">) {
+  return date && time_end ? joinDateTime(date, time_end.slice(0, 5)) : "";
+}
+
+/** Sign-ups open a week before they close. Empty while the close time is incomplete. */
+function defaultSignupOpen(signupClose: string) {
+  if (!isCompleteDateTime(signupClose)) return "";
+  const open = new Date(signupClose);
+  open.setDate(open.getDate() - 7);
+  return toDatetimeLocal(open.toISOString());
+}
+
 export default function SessionForm({
   sport,
   sessionTabs,
@@ -150,15 +163,20 @@ export default function SessionForm({
   const setField = (field: keyof SessionFormState, value: string) =>
     updateDraft((prev) => {
       const next = { ...prev, [field]: value };
-      // Auto-fill signup times when date or time_end changes
+      // Sign-ups default to closing when the session ends and opening a week
+      // before that. The time picker reports a value as soon as one part is
+      // chosen (hour first, then minute and AM/PM), so while creating a session
+      // these defaults keep following the date and end time until the admin
+      // sets them by hand. An existing session's times are never moved.
       if ((field === "date" || field === "time_end") && next.date && next.time_end) {
-        if (!prev.signup_close) {
-          next.signup_close = joinDateTime(next.date, next.time_end.slice(0, 5));
-        }
-        if (!prev.signup_open && isCompleteDateTime(next.signup_close)) {
-          const close = new Date(next.signup_close);
-          close.setDate(close.getDate() - 7);
-          next.signup_open = toDatetimeLocal(close.toISOString());
+        const closeIsDefault =
+          !prev.signup_close || (!isEdit && prev.signup_close === defaultSignupClose(prev));
+        const openIsDefault =
+          !prev.signup_open ||
+          (!isEdit && prev.signup_open === defaultSignupOpen(prev.signup_close));
+        if (closeIsDefault) next.signup_close = defaultSignupClose(next);
+        if (openIsDefault) {
+          next.signup_open = defaultSignupOpen(next.signup_close) || prev.signup_open;
         }
       }
       return next;

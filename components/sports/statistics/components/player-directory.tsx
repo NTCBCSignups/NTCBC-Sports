@@ -72,6 +72,14 @@ export default function PlayerDirectory({
   const [requestedPage, setRequestedPage] = useState(1);
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(null);
 
+  // The dashboard's time range and type filters replace `sessions`, which
+  // changes who is listed, so the directory goes back to its first page.
+  const [listedSessions, setListedSessions] = useState(sessions);
+  if (listedSessions !== sessions) {
+    setListedSessions(sessions);
+    setRequestedPage(1);
+  }
+
   const counts = useMemo(() => countByCategory(players), [players]);
   const matches = useMemo(
     () => filterAndSortPlayers(players, { category, query, sort }),

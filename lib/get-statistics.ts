@@ -58,6 +58,9 @@ const ROW_PAGE_SIZE = 1000;
  * Reads every row of a query by walking it in pages. Without this, a sport with
  * more responses than one page holds would be silently truncated and every
  * count in the dashboard would be wrong. The query must have a stable order.
+ *
+ * A failed page throws: totals computed from part of the rows look complete
+ * and are wrong, which is worse than the error page.
  */
 async function fetchAllRows<T>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
@@ -65,10 +68,7 @@ async function fetchAllRows<T>(
   const rows: T[] = [];
   for (let from = 0; ; from += ROW_PAGE_SIZE) {
     const { data, error } = await fetchPage(from, from + ROW_PAGE_SIZE - 1);
-    if (error) {
-      console.error("getStatsData: failed to load a page of rows", error);
-      break;
-    }
+    if (error) throw new Error("Could not load statistics", { cause: error });
     rows.push(...(data ?? []));
     if (!data || data.length < ROW_PAGE_SIZE) break;
   }
