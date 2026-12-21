@@ -54,6 +54,8 @@ export default function AdminLayout({
 
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
+    // The page number belongs to the list being left; a new tab starts at page one.
+    params.delete("page");
     const url = `${pathname}?${params.toString()}`;
     window.history.replaceState(null, "", url);
     startTransition(() => {
