@@ -56,7 +56,7 @@ export default function SportCatalog({
     <>
       {notice}
       {!current && !refreshFailed && <BrowsePending />}
-      <div className="grid gap-6 md:grid-cols-2 pt-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {sports.map((sport) => (
           <ParticipantLink key={sport.id} href={`/${sport.id}`} className="block">
             <Card className="flex h-full flex-col overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">

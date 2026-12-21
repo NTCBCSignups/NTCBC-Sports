@@ -18,32 +18,29 @@ export default function LayoutHeader({
       ? "max-w-2xl"
       : "max-w-4xl";
 
+  // The header is the same on every page, so the brand and the account
+  // controls never move or resize when navigating. On the home page the brand
+  // doubles as the page heading.
   return (
     <header
-      className={`${width} mx-auto relative z-10 flex ${home ? "mb-8 pt-4 flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between" : "mb-6 min-h-8 items-center justify-between"}`}
+      className={`${width} mx-auto relative z-10 mb-6 flex min-h-8 items-center justify-between`}
     >
       <div role={home ? "heading" : undefined} aria-level={home ? 1 : undefined}>
         <RouteLink
           href="/"
-          className={
-            home
-              ? "inline-flex items-center gap-3 text-4xl font-bold"
-              : "inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          }
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <Image
             src="/favicon.ico"
             alt="NTCBC"
             width={36}
             height={36}
-            className={home ? "size-9 rounded-sm" : "size-[18px] rounded-sm"}
+            className="size-[18px] rounded-sm"
           />
           <BrowseBrand />
         </RouteLink>
       </div>
-      <div className={`flex items-center gap-2 ${home ? "self-end sm:self-auto" : ""}`}>
-        {children}
-      </div>
+      <div className="flex items-center gap-2">{children}</div>
     </header>
   );
 }
