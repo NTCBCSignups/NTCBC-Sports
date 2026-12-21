@@ -5,6 +5,11 @@ const isDev = process.env.NODE_ENV === "development";
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   output: "standalone",
+  // The sport settings panel used to live at /[sport]/admin. Old links and
+  // bookmarks keep working, query string included.
+  redirects: async () => [
+    { source: "/:sport/admin", destination: "/:sport/settings", permanent: false },
+  ],
   headers: async () => [
     {
       source: "/(.*)",

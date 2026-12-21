@@ -52,7 +52,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-07-10",
     title: "CCSA Game Sync",
     description: "Admins can now sync game schedules directly from CCSA — no more manual entry!",
-    routes: ["/softball/admin"],
+    routes: ["/softball/settings"],
   },
   {
     id: 24,
@@ -197,7 +197,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-04-21",
     title: "CCSA Player Sync",
     description: "Admins can now sync player data and waiver status directly from the CCSA system!",
-    routes: ["/softball/admin"],
+    routes: ["/softball/settings"],
   },
   {
     id: 3,

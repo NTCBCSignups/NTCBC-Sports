@@ -299,8 +299,8 @@ it.each([
     } else if (viewer === "viewer") {
       expect(screen.getByText("No upcoming practice.")).toBeTruthy();
       expect(screen.getByRole("link", { name: /My Stats/i })).toBeTruthy();
-      expect(screen.getByRole("link", { name: "Admin" }).getAttribute("href")).toBe(
-        "/volleyball/admin",
+      expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
+        "/volleyball/settings",
       );
       expect(screen.getByRole("button", { name: "Calendar Export" })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /Important Notes/ }));

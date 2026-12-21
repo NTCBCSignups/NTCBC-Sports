@@ -11,7 +11,8 @@ export default function LayoutHeader({
   children: React.ReactNode;
   pathname: string;
 }) {
-  const width = pathname.includes("/admin")
+  // The sport settings panel (/[sport]/settings) is wider than the other pages.
+  const width = /^\/[^/]+\/settings\/?$/.test(pathname)
     ? "max-w-6xl"
     : pathname === "/changelog"
       ? "max-w-2xl"

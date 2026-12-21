@@ -90,10 +90,10 @@ export default async function AdminPage({
           { label: "NTCBC", href: "/" },
           { label: `${config.emoji} ${config.name}`, href: `/${sport}` },
         ]}
-        current="Admin"
+        current="Settings"
       />
 
-      <h1 className="text-3xl font-bold text-foreground">{config.name} Admin</h1>
+      <h1 className="text-3xl font-bold text-foreground">Settings</h1>
 
       {/* The side panel needs only the config, so the placeholder shows the real
           one (without the pending-request badge) around the loading tab. */}

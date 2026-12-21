@@ -283,6 +283,6 @@ export async function adminUpdateSignupStatus(
   }
 
   revalidatePath(getSessionPath(sport, sessionId));
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true };
 }

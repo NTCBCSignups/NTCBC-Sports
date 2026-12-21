@@ -121,7 +121,7 @@ export async function updateSportConfig(
 
   revalidatePath("/");
   revalidatePath(`/${sport}`);
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
 
   return { success: true };
 }

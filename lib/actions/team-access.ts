@@ -83,7 +83,7 @@ export async function reviewTeamAccessRequest(
     if (error) return { error: error.message };
   }
 
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   revalidatePath(`/${sport}`);
   return { success: true };
 }

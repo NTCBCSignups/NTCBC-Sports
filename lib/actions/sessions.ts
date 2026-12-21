@@ -47,7 +47,7 @@ export async function createSession(
   if (error) return { error: error.message };
 
   revalidatePath(`/${sport}`);
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true, sessionId: data.id };
 }
 
@@ -84,7 +84,7 @@ export async function updateSession(
 
   revalidatePath(`/${sport}`);
   revalidatePath(getSessionPath(sport, sessionId));
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true, revision: data.revision };
 }
 
@@ -101,7 +101,7 @@ export async function deleteSession(
   if (error) return { error: error.message };
 
   revalidatePath(`/${sport}`);
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true };
 }
 
@@ -123,7 +123,7 @@ export async function cancelSession(
 
   revalidatePath(`/${sport}`);
   revalidatePath(getSessionPath(sport, sessionId));
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true };
 }
 
@@ -144,7 +144,7 @@ export async function restoreSession(
 
   revalidatePath(`/${sport}`);
   revalidatePath(getSessionPath(sport, sessionId));
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true };
 }
 
@@ -186,6 +186,6 @@ export async function assignFacilitator(
 
   revalidatePath(`/${sport}`);
   revalidatePath(getSessionPath(sport, sessionId));
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   return { success: true };
 }

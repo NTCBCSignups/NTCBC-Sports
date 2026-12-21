@@ -77,7 +77,7 @@ export default async function AdminSessionsList({
         itemLabel="sessions"
         label={copy[scope].label}
         hrefForPage={(target) =>
-          `/${sport}/admin?tab=${scope}${target > 1 ? `&page=${target}` : ""}`
+          `/${sport}/settings?tab=${scope}${target > 1 ? `&page=${target}` : ""}`
         }
         className="pt-2"
       />
