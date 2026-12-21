@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import CreateForm from "@/components/sports/admin/admin-tabs/create-form";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { getSportUsers } from "@/lib/get-data";
@@ -16,14 +17,14 @@ export default async function AdminTabCreate({ sport }: AdminTabProps) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold text-foreground">Create Session</h2>
-      <div className="rounded-lg border bg-card p-4 sm:p-6">
+      <Card className="gap-0 rounded-lg p-4 shadow-none sm:p-6">
         <CreateForm
           sport={sport}
           sessionTabs={sessionTabs}
           defaultTab={config.defaultTab}
           sportUsers={sportUsers}
         />
-      </div>
+      </Card>
     </section>
   );
 }

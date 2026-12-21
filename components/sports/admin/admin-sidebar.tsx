@@ -148,9 +148,9 @@ export default function AdminLayout({
         <div className="pointer-events-none absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-background to-transparent" />
       </div>
 
-      {/* Content area — show loading instantly on tab switch */}
+      {/* Content area: on a tab switch, show the placeholder for the tab being opened */}
       <div className="flex-1 min-w-0">
-        {isPending && <LoadingAdminContent />}
+        {isPending && <LoadingAdminContent tab={activeTab} />}
         {!isPending && children}
       </div>
     </SidebarProvider>
