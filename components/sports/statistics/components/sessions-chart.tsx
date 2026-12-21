@@ -22,6 +22,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ListPagination } from "@/components/shared/list-pagination";
+import { PAGE_SIZE, clampPage, pageSlice } from "@/lib/pagination";
 import {
   RESPONSE_STATES,
   STATE_LABELS,
@@ -54,6 +56,15 @@ interface SessionsChartProps {
  */
 export default function SessionsChart({ totals, typeLabel, showType }: SessionsChartProps) {
   const [view, setView] = useState<"chart" | "table">("chart");
+  const [requestedPage, setRequestedPage] = useState(1);
+
+  // The dashboard's time range and type filters replace `totals`, so the table
+  // goes back to its first page (the newest sessions).
+  const [listedTotals, setListedTotals] = useState(totals);
+  if (listedTotals !== totals) {
+    setListedTotals(totals);
+    setRequestedPage(1);
+  }
 
   // A series is drawn (and listed in the legend) only if it has any data, but
   // each keeps its own colour regardless of which others are present.
@@ -63,6 +74,8 @@ export default function SessionsChart({ totals, typeLabel, showType }: SessionsC
     [totals],
   );
   const byId = useMemo(() => new Map(totals.map((t) => [t.id, t])), [totals]);
+  const newestFirst = useMemo(() => [...totals].reverse(), [totals]);
+  const page = clampPage(requestedPage, totals.length, PAGE_SIZE.statsSessions);
   const { avgSignedUp, avgFillRate } = computeSessionAverages(totals);
 
   const summary = [
@@ -165,37 +178,47 @@ export default function SessionsChart({ totals, typeLabel, showType }: SessionsC
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="max-h-80 overflow-y-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Session</TableHead>
-                  {showType && <TableHead>Type</TableHead>}
-                  {series.map((state) => (
-                    <TableHead key={state} className="text-right">
-                      {STATE_LABELS[state]}
-                    </TableHead>
-                  ))}
-                  <TableHead className="text-right">Spots</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[...totals].reverse().map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="font-medium">{formatShortDate(t.date, true)}</TableCell>
-                    {showType && <TableCell>{typeLabel(t.sessionType)}</TableCell>}
+          <div className="space-y-3">
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Session</TableHead>
+                    {showType && <TableHead>Type</TableHead>}
                     {series.map((state) => (
-                      <TableCell key={state} className="text-right tabular-nums">
-                        {t[state]}
-                      </TableCell>
+                      <TableHead key={state} className="text-right">
+                        {STATE_LABELS[state]}
+                      </TableHead>
                     ))}
-                    <TableCell className="text-right text-muted-foreground tabular-nums">
-                      {t.playerCap ?? "—"}
-                    </TableCell>
+                    <TableHead className="text-right">Spots</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {pageSlice(newestFirst, page, PAGE_SIZE.statsSessions).map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell className="font-medium">{formatShortDate(t.date, true)}</TableCell>
+                      {showType && <TableCell>{typeLabel(t.sessionType)}</TableCell>}
+                      {series.map((state) => (
+                        <TableCell key={state} className="text-right tabular-nums">
+                          {t[state]}
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-right text-muted-foreground tabular-nums">
+                        {t.playerCap ?? "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <ListPagination
+              page={page}
+              total={totals.length}
+              pageSize={PAGE_SIZE.statsSessions}
+              itemLabel="sessions"
+              label="Sessions table pages"
+              onPageChange={setRequestedPage}
+            />
           </div>
         )}
       </CardContent>

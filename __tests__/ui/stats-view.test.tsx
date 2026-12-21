@@ -125,6 +125,90 @@ describe("StatsView, all players", () => {
     expect(within(directory).getByText(/Showing 1–10 of 10 players/)).toBeTruthy();
   });
 
+  /** 25 daily sessions ending today, so both session lists need three pages. */
+  const daily: SessionRow[] = Array.from({ length: 25 }, (_, i) => ({
+    id: `d${String(i).padStart(2, "0")}`,
+    date: new Date(Date.UTC(2026, 5, 29 - (24 - i))).toISOString().slice(0, 10),
+    timeStart: "19:00:00",
+    sessionType: "open",
+    playerCap: 20,
+  }));
+  const dailyRow = (userId: string, userName: string, index: number): SignupRow => ({
+    sessionId: daily[index]!.id,
+    sessionDate: daily[index]!.date,
+    sessionType: "open",
+    userId,
+    userName,
+    status: "confirmed",
+  });
+  /** Pat signed up for the oldest and the newest session, Quinn for the oldest. */
+  const dailyRows: SignupRow[] = [
+    dailyRow("p", "Pat Player", 0),
+    dailyRow("p", "Pat Player", 24),
+    dailyRow("q", "Quinn Player", 0),
+  ];
+
+  it("pages the sessions table and returns to page one when the range changes", () => {
+    render(
+      <StatsView
+        sport="basketball"
+        data={makeData({ sessions: daily, signupRows: dailyRows })}
+        userId="me"
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Table" }));
+    const table = screen.getByRole("table");
+    const dates = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.firstElementChild?.textContent);
+
+    expect(dates()).toHaveLength(10);
+    expect(dates()[0]).toBe("Jun 29, 2026");
+    expect(screen.getByText(/Showing 1–10 of 25 sessions/)).toBeTruthy();
+
+    const pages = screen.getByRole("navigation", { name: "Sessions table pages" });
+    fireEvent.click(within(pages).getByRole("button", { name: "Go to page 3" }));
+    expect(dates()).toHaveLength(5);
+    expect(dates()[4]).toBe("Jun 5, 2026");
+    expect(screen.getByText(/Showing 21–25 of 25 sessions/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: "8W" }));
+    expect(screen.getByText(/Showing 1–10 of 25 sessions/)).toBeTruthy();
+    expect(dates()[0]).toBe("Jun 29, 2026");
+  });
+
+  it("pages a player's session list and starts each player on the newest", () => {
+    render(
+      <StatsView
+        sport="basketball"
+        data={makeData({ sessions: daily, signupRows: dailyRows })}
+        userId="me"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Pat Player/ }));
+    let dialog = screen.getByRole("dialog");
+    const items = () => within(dialog).getAllByRole("listitem");
+    const sessionRows = () => items().filter((item) => /\d{4}/.test(item.textContent ?? ""));
+
+    expect(sessionRows()).toHaveLength(10);
+    expect(sessionRows()[0]!.textContent).toContain("Jun 29, 2026");
+    expect(sessionRows()[0]!.textContent).toContain("Signed up");
+    expect(sessionRows()[1]!.textContent).toContain("No response");
+    expect(within(dialog).getByText(/Showing 1–10 of 25 sessions/)).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Go to page 3" }));
+    expect(sessionRows()).toHaveLength(5);
+    expect(sessionRows()[4]!.textContent).toContain("Jun 5, 2026");
+    expect(sessionRows()[4]!.textContent).toContain("Signed up");
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: /^Quinn Player/ }));
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/Showing 1–10 of 25 sessions/)).toBeTruthy();
+  });
+
   it("explains an empty period instead of drawing an empty chart", () => {
     render(<StatsView sport="basketball" data={makeData({ sessions: [] })} userId="me" />);
     expect(screen.getByText("No sessions in this period", { selector: "p" })).toBeTruthy();

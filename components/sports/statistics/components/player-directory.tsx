@@ -246,31 +246,72 @@ export default function PlayerDirectory({
               </DialogTitle>
               <DialogDescription>{playerMeta(openPlayer, sessions.length)}</DialogDescription>
             </DialogHeader>
-            <ul className="divide-y text-sm">
-              {sessions
-                .map((session, i) => ({ session, state: openPlayer.states[i] ?? "none" }))
-                .reverse()
-                .map(({ session, state }) => (
-                  <li key={session.id} className="flex items-center justify-between gap-3 py-2">
-                    <span className="min-w-0">
-                      <span className="font-medium">{formatShortDate(session.date, true)}</span>
-                      {showType && (
-                        <span className="text-muted-foreground">
-                          {" · "}
-                          {typeLabel(session.sessionType)}
-                        </span>
-                      )}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-                      <StateDot state={state} />
-                      {STATE_LABELS[state]}
-                    </span>
-                  </li>
-                ))}
-            </ul>
+            {/* Keyed by player, so each one opens on their newest sessions. */}
+            <PlayerSessions
+              key={openPlayer.userId}
+              sessions={sessions}
+              states={openPlayer.states}
+              typeLabel={typeLabel}
+              showType={showType}
+            />
           </DialogContent>
         )}
       </Dialog>
     </section>
+  );
+}
+
+/** Every session in view for one player, newest first, a page at a time. */
+function PlayerSessions({
+  sessions,
+  states,
+  typeLabel,
+  showType,
+}: {
+  /** Sessions in view, oldest first; `states` lines up with it. */
+  sessions: SessionRow[];
+  states: ParticipationState[];
+  typeLabel: (type: string) => string;
+  showType: boolean;
+}) {
+  const [requestedPage, setRequestedPage] = useState(1);
+  const newestFirst = useMemo(
+    () => sessions.map((session, i) => ({ session, state: states[i] ?? "none" })).reverse(),
+    [sessions, states],
+  );
+  const page = clampPage(requestedPage, newestFirst.length, PAGE_SIZE.statsSessions);
+
+  return (
+    <div className="space-y-3">
+      <ul className="divide-y text-sm">
+        {pageSlice(newestFirst, page, PAGE_SIZE.statsSessions).map(({ session, state }) => (
+          <li key={session.id} className="flex items-center justify-between gap-3 py-2">
+            <span className="min-w-0">
+              <span className="font-medium">{formatShortDate(session.date, true)}</span>
+              {showType && (
+                <span className="text-muted-foreground">
+                  {" · "}
+                  {typeLabel(session.sessionType)}
+                </span>
+              )}
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
+              <StateDot state={state} />
+              {STATE_LABELS[state]}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {/* Stacked at every width: the dialog is too narrow for one row. */}
+      <ListPagination
+        page={page}
+        total={newestFirst.length}
+        pageSize={PAGE_SIZE.statsSessions}
+        itemLabel="sessions"
+        label="Player sessions pages"
+        onPageChange={setRequestedPage}
+        className="sm:flex-col"
+      />
+    </div>
   );
 }
