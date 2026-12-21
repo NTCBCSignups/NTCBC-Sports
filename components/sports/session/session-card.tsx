@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ParticipantLink from "@/components/sports/participant-link";
 import { useSelectSessionPreview, useWarmSessionDetails } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,6 +61,9 @@ export function SessionCardGrid({
   };
   const [page, setPage] = useState(() => pageOf(focus) ?? parsePage(requestedPage));
   const top = useRef<HTMLDivElement>(null);
+  // A page chosen here that the URL does not say yet: one restored from the
+  // last opened session, or one picked while the schedule was only a preview.
+  const unwrittenPage = useRef<number | null>(null);
   const current = clampPage(page, allCards.length, PAGE_SIZE.schedule);
   const cards = pageSlice(allCards, current, PAGE_SIZE.schedule);
 
@@ -76,7 +79,11 @@ export function SessionCardGrid({
         last?.tab === props.returnTab
           ? allCards.findIndex(({ session }) => session.id === last?.sessionId)
           : -1;
-      if (index >= 0) setPage(pageContaining(index, PAGE_SIZE.schedule));
+      if (index >= 0) {
+        const restored = pageContaining(index, PAGE_SIZE.schedule);
+        setPage(restored);
+        unwrittenPage.current = restored;
+      }
     } catch {
       // Unreadable storage only means the list opens on its first page.
     }
@@ -84,17 +91,20 @@ export function SessionCardGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally mount-only, see above
   }, []);
 
+  // Without this the restored page lives only in component state, so a reload
+  // or the browser's Back button would open page one. It runs after the layout
+  // effect above, and again when a preview becomes the real page.
+  useEffect(() => {
+    const unwritten = unwrittenPage.current;
+    if (!syncUrl || unwritten === null) return;
+    unwrittenPage.current = null;
+    writePageToUrl(unwritten);
+  }, [syncUrl]);
+
   function showPage(next: number) {
     setPage(next);
-    if (syncUrl) {
-      const params = new URLSearchParams(window.location.search);
-      if (next > 1) params.set("page", String(next));
-      else params.delete("page");
-      params.delete("highlight");
-      params.delete("session");
-      const search = params.toString();
-      window.history.replaceState(null, "", search ? `?${search}` : window.location.pathname);
-    }
+    if (syncUrl) writePageToUrl(next);
+    else unwrittenPage.current = next;
     top.current?.scrollIntoView({ block: "start" });
   }
 
@@ -125,6 +135,26 @@ export function SessionCardGrid({
       )}
     </div>
   );
+}
+
+/**
+ * Puts the schedule page in `?page=` without a navigation, so a reload and the
+ * Back button return to it. Does nothing unless the address bar is on a
+ * schedule (a one-segment URL): the grid can outlive the page it belongs to
+ * for a moment while another page loads.
+ */
+function writePageToUrl(page: number) {
+  if (!/^\/[^/]+\/?$/.test(window.location.pathname)) return;
+  const params = new URLSearchParams(window.location.search);
+  if (page > 1) params.set("page", String(page));
+  else params.delete("page");
+  // A session named in the URL decides the page on load, so it would win.
+  params.delete("highlight");
+  params.delete("session");
+  const search = params.toString();
+  const next = search ? `?${search}` : window.location.pathname;
+  if (next === (window.location.search || window.location.pathname)) return;
+  window.history.replaceState(null, "", next);
 }
 
 function getSignupStatus(session: Pick<SportSession, "status" | "signup_open" | "signup_close">): {
