@@ -20,9 +20,13 @@ Home, sport schedules and session details can restore saved browsing data on
 document reload as well as in-app navigation. Personal statistics and admin
 data are not persisted by these previews.
 
-The home page includes the public cards for **all** sports in its initial HTML.
-The server caches that projection for five minutes; saving sport settings invalidates
-the home route. The versioned browser copy is a fallback if the server read fails.
+The home page includes public cards for listed sports in its initial HTML.
+Admins can set **Homepage visibility** in a sport's Settings to Anyone (default),
+Signed-in users, Team members, Admins, or Global admins only. Global admins always
+see all sports, including cards hidden from sport admins. This does not change
+direct access (for example, `/badminton`).
+The server caches card data for five minutes and filters it per viewer; saving sport
+settings invalidates the home route. Browser fallback copies are scoped by account.
 Only card fields (including recurring times and caps) are in the public catalog, never session
 rosters, permissions, or signup status. Signing out purges the catalog, session detail previews, sport
 schedule previews, form drafts, and per-tab session history, discards in-memory pages, and clears

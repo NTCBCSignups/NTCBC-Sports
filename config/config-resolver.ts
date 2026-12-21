@@ -66,6 +66,7 @@ export function sportConfigFromDbRow(row: SportConfigDbRow): SportConfig | null 
     name: row.name,
     type: row.type,
     description: row.description ?? undefined,
+    homepageVisibility: payload.homepageVisibility ?? (payload.hideFromHome ? "hidden" : undefined),
     day: payload.day,
     location: payload.location,
     waiverLink: payload.waiverLink,

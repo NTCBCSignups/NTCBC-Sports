@@ -43,6 +43,7 @@ export interface SportConfigFormState {
   name: string;
   type: string;
   description: string;
+  homepageVisibility: Role | "hidden";
   day: string;
   waiverLink: string;
   locationName: string;

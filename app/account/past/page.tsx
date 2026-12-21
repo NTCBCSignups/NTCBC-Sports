@@ -14,7 +14,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { getUserPastSessionCounts, getUserPastSessions } from "@/lib/get-data";
-import { getPublicCatalog, getResolvedSportConfig } from "@/lib/get-sport-config";
+import { getAllSportSummaries, getResolvedSportConfig } from "@/lib/get-sport-config";
 import { PAGE_SIZE, parsePage } from "@/lib/pagination";
 import { getCachedUserSportRole, getUser } from "@/lib/supabase/user";
 
@@ -31,7 +31,9 @@ export default async function AccountPastSessionsPage({
   const user = await getUser();
   if (!user) redirect("/");
 
-  const [query, catalog] = await Promise.all([searchParams, getPublicCatalog()]);
+  // Not the homepage catalog: a sport hidden from the homepage still belongs in
+  // the history of someone who signed up for it.
+  const [query, catalog] = await Promise.all([searchParams, getAllSportSummaries()]);
   const counts = await getUserPastSessionCounts(
     user.id,
     catalog.map((sport) => sport.id),

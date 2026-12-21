@@ -31,7 +31,7 @@ import type { SportSession } from "@/lib/supabase/types";
 import { sessionPillClassFromColor } from "@/lib/session-type-pill";
 import { cn } from "@/lib/utils";
 import { getAdminTabDefinition } from "./admin-tab-ui-metadata";
-import { AUTO_DEFAULT_ADMIN_TAB_VALUE, AUTO_DEFAULT_TAB_VALUE } from "./constants";
+import { AUTO_DEFAULT_ADMIN_TAB_VALUE, AUTO_DEFAULT_TAB_VALUE, ROLE_OPTIONS } from "./constants";
 import { summarizePermissions } from "./helpers";
 import type { DefaultAdminTabOption, DefaultTabOption, SportConfigFormState } from "./types";
 import type { SportConfigFieldName } from "@/lib/actions/sport-config-validation";
@@ -182,6 +182,34 @@ export function GeneralSettingsSection({
                   setState((prev) => ({ ...prev, description: event.target.value }))
                 }
               />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="homepageVisibility">Homepage visibility</Label>
+              <Select
+                value={String(state.homepageVisibility)}
+                onValueChange={(value) =>
+                  setState((prev) => ({
+                    ...prev,
+                    homepageVisibility: value === "hidden" ? "hidden" : (Number(value) as Role),
+                  }))
+                }
+              >
+                <SelectTrigger id="homepageVisibility" aria-describedby="visibilityHint">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLE_OPTIONS.map(({ value, label }) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="hidden">Global admins only</SelectItem>
+                </SelectContent>
+              </Select>
+              <p id="visibilityHint" className="text-sm text-muted-foreground">
+                The selected role and higher can see this card. Global admins always see all cards.
+                Direct links still work.
+              </p>
             </div>
           </div>
 

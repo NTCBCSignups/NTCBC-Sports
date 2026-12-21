@@ -102,6 +102,7 @@ export interface SportConfig {
   responseTable?: ResponseTableConfig;
   multiSession?: boolean;
   description?: string;
+  homepageVisibility?: Role | "hidden";
   tabs?: SessionTab[];
   defaultTab?: string;
   defaultAdminTab?: string;
@@ -125,6 +126,8 @@ export interface ResolvedSportConfig extends Omit<SportConfig, "tabs"> {
  * Known keys are typed for safety; additional keys are allowed for expansion.
  */
 export interface SportConfigPayload {
+  homepageVisibility?: Role | "hidden";
+  hideFromHome?: boolean;
   day?: string;
   location?: SportConfig["location"];
   waiverLink?: string;

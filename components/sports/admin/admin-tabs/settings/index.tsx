@@ -361,6 +361,7 @@ function SportConfigFormInner({ sport, organizers }: { sport: string; organizers
       name: state.name.trim(),
       type: state.type.trim(),
       description: state.description.trim() || undefined,
+      homepageVisibility: state.homepageVisibility,
       day: state.day.trim(),
       waiverLink: state.waiverLink.trim() || undefined,
       location: {

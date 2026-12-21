@@ -84,6 +84,7 @@ export async function updateSportConfig(
     };
   const mergedConfig: SportConfigPayload = {
     ...retainedConfig,
+    homepageVisibility: parsed.data.homepageVisibility ?? existingConfig.homepageVisibility,
     day: parsed.data.day,
     waiverLink: parsed.data.waiverLink || undefined,
     location: {
