@@ -11,7 +11,6 @@ export default function LayoutHeader({
   children: React.ReactNode;
   pathname: string;
 }) {
-  const home = pathname === "/";
   const width = pathname.includes("/admin")
     ? "max-w-6xl"
     : pathname === "/changelog"
@@ -19,13 +18,12 @@ export default function LayoutHeader({
       : "max-w-4xl";
 
   // The header is the same on every page, so the brand and the account
-  // controls never move or resize when navigating. On the home page the brand
-  // doubles as the page heading.
+  // controls never move or resize when navigating. Each page has its own h1.
   return (
     <header
       className={`${width} mx-auto relative z-10 mb-6 flex min-h-8 items-center justify-between`}
     >
-      <div role={home ? "heading" : undefined} aria-level={home ? 1 : undefined}>
+      <div>
         <RouteLink
           href="/"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
