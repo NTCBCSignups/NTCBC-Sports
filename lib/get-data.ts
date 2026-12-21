@@ -101,9 +101,11 @@ export interface PastSessionEntry {
 /**
  * One page of the sessions a user signed up for that have already taken place,
  * most recent first. Sessions they cancelled or declined are not included.
+ *
+ * @param sport - Limit to one sport, or `null` for every sport the user took part in.
  */
 export async function getUserPastSessions(
-  sport: string,
+  sport: string | null,
   userId: string,
   requestedPage: number,
   pageSize: number,
@@ -113,28 +115,30 @@ export async function getUserPastSessions(
   const signedUp = ["confirmed", "waitlisted"];
 
   // Count first: asking PostgREST for a range past the end is an error, not an empty page.
-  const { count, error: countError } = await supabase
+  let countQuery = supabase
     .from("sessions")
     .select("id, signups!inner(user_id)", { count: "exact", head: true })
-    .eq("sport", sport)
     .lt("date", today)
     .eq("signups.user_id", userId)
     .in("signups.status", signedUp);
+  if (sport) countQuery = countQuery.eq("sport", sport);
+  const { count, error: countError } = await countQuery;
   if (countError) throw new Error("Could not count past sessions", { cause: countError });
   const total = count ?? 0;
   const page = clampPage(requestedPage, total, pageSize);
   if (total === 0) return { entries: [], total, page };
 
   const { from, to } = pageRange(page, pageSize);
-  const { data, error } = await supabase
+  let pageQuery = supabase
     .from("sessions")
     .select(
       "id, sport, session_type, title, date, time_start, time_end, location_name, status, signups!inner(status)",
     )
-    .eq("sport", sport)
     .lt("date", today)
     .eq("signups.user_id", userId)
-    .in("signups.status", signedUp)
+    .in("signups.status", signedUp);
+  if (sport) pageQuery = pageQuery.eq("sport", sport);
+  const { data, error } = await pageQuery
     .order("date", { ascending: false })
     .order("time_start", { ascending: false })
     .order("id", { ascending: true })
@@ -150,6 +154,32 @@ export async function getUserPastSessions(
     total,
     page,
   };
+}
+
+/**
+ * How many past sessions a user signed up for in each of the given sports.
+ * Sports with none are left out. One count query per sport, run together.
+ */
+export async function getUserPastSessionCounts(
+  userId: string,
+  sports: string[],
+): Promise<Map<string, number>> {
+  const supabase = await createClient();
+  const today = getTodayInSportTimezone();
+  const counts = await Promise.all(
+    sports.map(async (sport) => {
+      const { count, error } = await supabase
+        .from("sessions")
+        .select("id, signups!inner(user_id)", { count: "exact", head: true })
+        .eq("sport", sport)
+        .lt("date", today)
+        .eq("signups.user_id", userId)
+        .in("signups.status", ["confirmed", "waitlisted"]);
+      if (error) throw new Error("Could not count past sessions", { cause: error });
+      return [sport, count ?? 0] as const;
+    }),
+  );
+  return new Map(counts.filter(([, count]) => count > 0));
 }
 
 /** Signups (with profile info) for several sessions in one query, grouped by session. */

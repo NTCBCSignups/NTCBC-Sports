@@ -101,6 +101,14 @@ Any list that can grow without bound is paged. Use `ListPagination` from
   view (`classificationWindows`); do not hard-code session counts.
 - **The player directory is for sport admins.** Other users only ever receive
   their own signup rows from `getStatsData`.
+- **Past sessions have two lists.** `/[sport]/past` is one sport's;
+  `/account/past` (profile menu) spans every sport. Both render
+  `PastSessionList`, and each row follows its own sport's settings and the
+  user's role there.
+- **A one-segment URL is a sport.** `RouteNavigation` treats `/anything` as a
+  sport schedule. Put new app-level pages under an existing prefix such as
+  `/account/...`, and add any new first segment to `NON_SPORT_SEGMENTS` in
+  `components/sports/auth-button.tsx`.
 - Shared code must not import from a sport-specific folder. Sports differ by
   configuration, not by forked components.
 

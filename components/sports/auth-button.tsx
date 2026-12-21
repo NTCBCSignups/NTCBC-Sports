@@ -7,12 +7,20 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogIn, LogOut } from "lucide-react";
+import { History, LogIn, LogOut } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { finishSportLogout } from "@/lib/sport-storage";
 import { toast } from "sonner";
+import { RouteLink } from "./route-navigation";
+
+/** The signed-in user's past sessions across every sport. */
+const ACCOUNT_PAST_PATH = "/account/past";
+
+/** First URL segments that are app pages, not sports. */
+const NON_SPORT_SEGMENTS = new Set(["changelog", "account"]);
 
 interface AuthButtonProps {
   user: User | null;
@@ -30,7 +38,7 @@ export default function AuthButton({ user }: AuthButtonProps) {
         }
         // Drop in-memory route payloads when another tab switches accounts.
         const sport = window.location.pathname.split("/")[1];
-        window.location.replace(sport && sport !== "changelog" ? `/${sport}` : "/");
+        window.location.replace(sport && !NON_SPORT_SEGMENTS.has(sport) ? `/${sport}` : "/");
       }
     });
     return () => data.subscription.unsubscribe();
@@ -87,6 +95,13 @@ export default function AuthButton({ user }: AuthButtonProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <RouteLink href={ACCOUNT_PAST_PATH}>
+            <History className="h-4 w-4 mr-2" />
+            Past sessions
+          </RouteLink>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleSignOut}>
           <LogOut className="h-4 w-4 mr-2" />
           Sign out
