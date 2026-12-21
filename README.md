@@ -1,5 +1,7 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+Coding conventions for contributors and AI agents live in [AGENTS.md](AGENTS.md).
+
 ## Participant navigation
 
 During in-app navigation, show the saved public catalog, the current viewer's
