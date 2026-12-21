@@ -71,8 +71,8 @@ function shiftDate(date: string, days: number): string {
 export interface SessionFilter {
   /** 0 means all time. */
   weeks: TimeRangeWeeks;
-  /** A session type value, or "all". */
-  type: string;
+  /** Session type values to include. Empty means every type. */
+  types: readonly string[];
   /** Today in the sport timezone (YYYY-MM-DD). */
   today: string;
 }
@@ -88,7 +88,7 @@ export function sessionsInRange(sessions: SessionRow[], filter: SessionFilter): 
       (s) =>
         s.date <= filter.today &&
         (cutoff === null || s.date > cutoff) &&
-        (filter.type === "all" || s.sessionType === filter.type),
+        (filter.types.length === 0 || filter.types.includes(s.sessionType)),
     )
     .sort(
       (a, b) =>

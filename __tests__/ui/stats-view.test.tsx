@@ -132,6 +132,66 @@ describe("StatsView, all players", () => {
   });
 });
 
+describe("StatsView, session type filter", () => {
+  const typed = sessions.map((s, i) => ({
+    ...s,
+    sessionType: ["practice", "game", "social", "practice"][i % 4]!,
+  }));
+  const data = makeData({
+    sessions: typed,
+    signupRows: [],
+    typeLabels: { practice: "Practices", game: "Games", social: "Socials" },
+  });
+  const openMenu = () => {
+    const trigger = screen.getByRole("button", { name: /^Session types:/ });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    return trigger;
+  };
+  const option = (name: string) => screen.getByRole("menuitemcheckbox", { name });
+
+  it("starts on all types and combines the types that are ticked", () => {
+    render(<StatsView sport="softball" data={data} userId="me" />);
+    expect(screen.getByText(/· 8 sessions$/)).toBeTruthy();
+
+    const trigger = openMenu();
+    expect(option("All types").getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(option("Games"));
+    expect(trigger.textContent).toBe("Games");
+    expect(option("All types").getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText(/· 2 sessions$/)).toBeTruthy();
+
+    // The menu stays open, so a second type can be added straight away.
+    fireEvent.click(option("Practices"));
+    expect(trigger.textContent).toBe("Games, Practices");
+    expect(option("Games").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/· 6 sessions$/)).toBeTruthy();
+
+    fireEvent.click(option("Socials"));
+    expect(trigger.textContent).toBe("3 types");
+    expect(screen.getByText(/· 8 sessions$/)).toBeTruthy();
+  });
+
+  it("returns to all types from the menu or by clearing the last type", () => {
+    render(<StatsView sport="softball" data={data} userId="me" />);
+    const trigger = openMenu();
+    fireEvent.click(option("Games"));
+    fireEvent.click(option("Games"));
+    expect(trigger.textContent).toBe("All types");
+    expect(option("All types").getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(option("Socials"));
+    fireEvent.click(option("All types"));
+    expect(trigger.textContent).toBe("All types");
+    expect(screen.getByText(/· 8 sessions$/)).toBeTruthy();
+  });
+
+  it("is hidden for a sport with a single session type", () => {
+    render(<StatsView sport="basketball" data={makeData()} userId="me" />);
+    expect(screen.queryByRole("button", { name: /^Session types:/ })).toBeNull();
+  });
+});
+
 describe("StatsView, personal", () => {
   it("shows only the signed-in player's numbers", () => {
     render(<StatsView sport="basketball" data={makeData()} defaultMode="personal" userId="me" />);

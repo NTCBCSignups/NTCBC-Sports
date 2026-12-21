@@ -98,23 +98,33 @@ describe("sessionsInRange", () => {
   const today = "2026-06-29";
 
   it("returns everything up to today, oldest first, for all time", () => {
-    const result = sessionsInRange(sessions, { weeks: 0, type: "all", today });
+    const result = sessionsInRange(sessions, { weeks: 0, types: [], today });
     expect(result.map((s) => s.id)).toEqual(["old", "edge", "early", "late"]);
   });
 
   it("keeps only sessions inside the window", () => {
     // 4 weeks back from Jun 29 is Jun 1, which is just outside the window.
-    const result = sessionsInRange(sessions, { weeks: 4, type: "all", today });
+    const result = sessionsInRange(sessions, { weeks: 4, types: [], today });
     expect(result.map((s) => s.id)).toEqual(["early", "late"]);
   });
 
   it("filters by session type", () => {
-    const result = sessionsInRange(sessions, { weeks: 0, type: "game", today });
+    const result = sessionsInRange(sessions, { weeks: 0, types: ["game"], today });
     expect(result.map((s) => s.id)).toEqual(["early"]);
   });
 
+  it("combines several session types", () => {
+    const mixed = [
+      makeSession({ id: "p", date: "2026-06-01", sessionType: "practice" }),
+      makeSession({ id: "g", date: "2026-06-08", sessionType: "game" }),
+      makeSession({ id: "s", date: "2026-06-15", sessionType: "social" }),
+    ];
+    const result = sessionsInRange(mixed, { weeks: 0, types: ["practice", "game"], today });
+    expect(result.map((s) => s.id)).toEqual(["p", "g"]);
+  });
+
   it("includes a session held today", () => {
-    const result = sessionsInRange(sessions, { weeks: 4, type: "all", today: "2026-06-22" });
+    const result = sessionsInRange(sessions, { weeks: 4, types: [], today: "2026-06-22" });
     expect(result.map((s) => s.id)).toEqual(["edge", "early", "late"]);
   });
 });
@@ -285,7 +295,7 @@ describe("computePlayers", () => {
       ...rowsFor("gamer", mixed, confirmedAt([1, 3, 5, 7, 9, 11, 13])),
       ...rowsFor("lapsed", mixed, confirmedAt([1, 3])),
     ];
-    const games = sessionsInRange(mixed, { weeks: 0, type: "game", today: "2026-06-29" });
+    const games = sessionsInRange(mixed, { weeks: 0, types: ["game"], today: "2026-06-29" });
     expect(games).toHaveLength(7);
     const players = playersFor(games, rows);
     expect(players.get("gamer")!.category).toBe("regular");

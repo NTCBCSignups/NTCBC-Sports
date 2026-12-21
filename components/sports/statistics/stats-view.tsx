@@ -10,13 +10,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -42,6 +35,7 @@ import MetricTile from "./components/metric-tile";
 import PersonalSummary from "./components/personal-summary";
 import PlayerDirectory from "./components/player-directory";
 import SessionsChart from "./components/sessions-chart";
+import TypeFilter from "./components/type-filter";
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -72,7 +66,8 @@ export default function StatsView({
 }: StatsViewProps) {
   const [activeMode, setActiveMode] = useState<StatsMode>(defaultMode);
   const isPersonal = activeMode === "personal";
-  const [typeFilter, setTypeFilter] = useState<string>("all");
+  // Empty = all types; otherwise any number of types can be combined.
+  const [typeFilter, setTypeFilter] = useState<string[]>([]);
   const [timeRange, setTimeRange] = useState<TimeRangeWeeks>(12);
 
   const typeLabel = useCallback((type: string) => data.typeLabels[type] ?? type, [data.typeLabels]);
@@ -87,7 +82,7 @@ export default function StatsView({
   const view = useMemo(() => {
     const sessions = sessionsInRange(data.sessions, {
       weeks: timeRange,
-      type: typeFilter,
+      types: typeFilter,
       today: data.today,
     });
     const players = computePlayers(sessions, data.signupRows, firstActiveDates(data.signupRows));
@@ -177,19 +172,12 @@ export default function StatsView({
               ))}
             </ToggleGroup>
             {sessionTypes.length > 1 && (
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger size="sm" aria-label="Session type" className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All types</SelectItem>
-                  {sessionTypes.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {typeLabel(t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <TypeFilter
+                types={sessionTypes}
+                selected={typeFilter}
+                onChange={setTypeFilter}
+                typeLabel={typeLabel}
+              />
             )}
           </div>
         </div>
