@@ -1,4 +1,12 @@
 import { CalendarDays, Rss, Download, TrendingUp, TrendingDown } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { CalendarStats, CalendarCorrelation, CalendarUserEntry } from "../compute";
 
 interface CalendarUsageSectionProps {
@@ -89,50 +97,42 @@ export default function CalendarUsageSection({
       {correlation && <CorrelationInsight correlation={correlation} />}
 
       {/* User list */}
-      <div className="rounded-lg border overflow-auto -mx-4 px-0 sm:mx-0">
-        <table className="w-full text-xs min-w-[400px]">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="text-left px-2 sm:px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                User
-              </th>
-              <th className="text-left px-2 sm:px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                Type
-              </th>
-              <th className="text-left px-2 sm:px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                First Used
-              </th>
-              <th className="text-left px-2 sm:px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                Last Active
-              </th>
-            </tr>
-          </thead>
+      <div className="rounded-lg border">
+        <Table className="min-w-[400px] text-xs">
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead className="h-8 text-xs">User</TableHead>
+              <TableHead className="h-8 text-xs">Type</TableHead>
+              <TableHead className="h-8 text-xs">First Used</TableHead>
+              <TableHead className="h-8 text-xs">Last Active</TableHead>
+            </TableRow>
+          </TableHeader>
           {stats.users.map((user) => (
-            <tbody key={user.userName} className="border-t hover:bg-muted/30">
+            <TableBody key={user.userName} className="border-t">
               {user.entries.map((entry, entryIdx) => (
-                <tr key={entry.mode}>
+                <TableRow key={entry.mode} className="border-0">
                   {entryIdx === 0 ? (
-                    <td
-                      className="pl-2 pr-1 sm:px-3 py-1.5 text-foreground align-top truncate max-w-[80px] sm:max-w-[140px]"
+                    <TableCell
+                      className="max-w-[80px] truncate py-1.5 align-top text-foreground sm:max-w-[140px]"
                       rowSpan={user.entries.length}
                     >
                       {user.userName}
-                    </td>
+                    </TableCell>
                   ) : null}
-                  <td className="px-2 sm:px-3 py-1.5">
+                  <TableCell className="py-1.5">
                     <ModeBadge entry={entry} />
-                  </td>
-                  <td className="px-2 sm:px-3 py-1.5 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="py-1.5 text-muted-foreground">
                     {formatDate(entry.createdAt)}
-                  </td>
-                  <td className="px-2 sm:px-3 py-1.5">
+                  </TableCell>
+                  <TableCell className="py-1.5">
                     <LastActive iso={entry.lastUsedAt} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           ))}
-        </table>
+        </Table>
       </div>
     </div>
   );

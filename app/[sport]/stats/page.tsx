@@ -33,7 +33,13 @@ export default async function UserStatsPage({ params }: { params: Promise<{ spor
         ]}
         current="Statistics"
       />
-      <StatsView data={data} defaultMode="personal" userId={user.id} canToggleMode={isAdmin} />
+      <StatsView
+        sport={sport}
+        data={data}
+        defaultMode="personal"
+        userId={user.id}
+        canToggleMode={isAdmin}
+      />
     </div>
   );
 }

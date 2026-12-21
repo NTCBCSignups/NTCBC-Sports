@@ -1,0 +1,171 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import StatsView from "@/components/sports/statistics/stats-view";
+import type { SessionRow, SignupRow, SignupRowStatus, StatsData } from "@/lib/get-statistics";
+
+afterEach(cleanup);
+
+const TODAY = "2026-06-29";
+
+/** Eight weekly sessions ending today: recent = last 2, regular = 3+ signups. */
+const sessions: SessionRow[] = Array.from({ length: 8 }, (_, i) => ({
+  id: `s${i + 1}`,
+  date: new Date(Date.UTC(2026, 5, 29 - (7 - i) * 7)).toISOString().slice(0, 10),
+  timeStart: "19:00:00",
+  sessionType: "open",
+  playerCap: 20,
+}));
+
+function rows(userId: string, name: string, pattern: Record<number, SignupRowStatus>): SignupRow[] {
+  return Object.entries(pattern).map(([index, status]) => ({
+    sessionId: sessions[Number(index)]!.id,
+    sessionDate: sessions[Number(index)]!.date,
+    sessionType: "open",
+    userId,
+    userName: name,
+    status,
+  }));
+}
+
+const signupRows: SignupRow[] = [
+  ...rows("regular", "Riley Regular", {
+    0: "confirmed",
+    2: "confirmed",
+    4: "confirmed",
+    7: "confirmed",
+  }),
+  ...rows("new", "Nico Newcomer", { 7: "confirmed" }),
+  ...rows("gone", "Gabe Gone", { 0: "confirmed", 1: "confirmed", 6: "cancelled" }),
+  ...rows("me", "Morgan Me", { 3: "confirmed", 7: "waitlisted" }),
+];
+
+function makeData(overrides: Partial<StatsData> = {}): StatsData {
+  return {
+    today: TODAY,
+    sessions,
+    signupRows,
+    users: [],
+    typeLabels: { open: "Open gym" },
+    calendarUsage: [],
+    ...overrides,
+  };
+}
+
+/** The value shown in the metric tile with this label. */
+function tile(label: string): string | null | undefined {
+  return screen.getByText(label, { selector: "p" }).nextElementSibling?.textContent;
+}
+
+describe("StatsView, all players", () => {
+  it("shows the four headline tiles and their rules", () => {
+    render(<StatsView sport="basketball" data={makeData()} userId="me" />);
+    expect(tile("Total players")).toBe("4");
+    expect(tile("Active regulars")).toBe("1");
+    expect(tile("Newcomers")).toBe("1");
+    expect(tile("Stopped coming")).toBe("1");
+    expect(screen.getByText("3+ signups")).toBeTruthy();
+    expect(screen.getByText("None in the last 2 sessions")).toBeTruthy();
+    expect(screen.getByText("May 11 – Jun 29, 2026 · 8 sessions")).toBeTruthy();
+  });
+
+  it("lists players with a badge and narrows by group and search", () => {
+    render(<StatsView sport="basketball" data={makeData()} userId="me" />);
+    const directory = screen.getByRole("region", { name: "Player directory" });
+    expect(within(directory).getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
+    expect(within(directory).getByRole("button", { name: /^Riley Regular: Regular/ })).toBeTruthy();
+
+    fireEvent.click(within(directory).getByRole("radio", { name: /Stopped coming/ }));
+    expect(within(directory).queryByRole("button", { name: /^Riley Regular/ })).toBeNull();
+    expect(
+      within(directory).getByRole("button", { name: /^Gabe Gone: Stopped coming/ }),
+    ).toBeTruthy();
+
+    fireEvent.click(within(directory).getByRole("radio", { name: /All players/ }));
+    fireEvent.change(within(directory).getByRole("searchbox", { name: "Search players" }), {
+      target: { value: "nico" },
+    });
+    expect(
+      within(directory).getByRole("button", { name: /^Nico Newcomer: Newcomer/ }),
+    ).toBeTruthy();
+    expect(within(directory).queryByRole("button", { name: /^Gabe Gone/ })).toBeNull();
+
+    fireEvent.change(within(directory).getByRole("searchbox", { name: "Search players" }), {
+      target: { value: "zzz" },
+    });
+    expect(within(directory).getByText("No players found")).toBeTruthy();
+  });
+
+  it("opens a player's session list, newest first", () => {
+    render(<StatsView sport="basketball" data={makeData()} userId="me" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Gabe Gone/ }));
+    const dialog = screen.getByRole("dialog");
+    const items = within(dialog).getAllByRole("listitem");
+    expect(items).toHaveLength(8);
+    expect(items[0]!.textContent).toContain("Jun 29, 2026");
+    expect(items[0]!.textContent).toContain("No response");
+    expect(items[1]!.textContent).toContain("Dropped out");
+    expect(items[7]!.textContent).toContain("Signed up");
+  });
+
+  it("pages the directory and returns to page one when the filter changes", () => {
+    const many: SignupRow[] = Array.from({ length: 45 }, (_, i) =>
+      rows(`p${i}`, `Player ${String(i).padStart(2, "0")}`, { 3: "confirmed" }),
+    ).flat();
+    render(<StatsView sport="basketball" data={makeData({ signupRows: many })} userId="me" />);
+    const directory = screen.getByRole("region", { name: "Player directory" });
+    expect(within(directory).getByText(/Showing 1–20 of 45 players/)).toBeTruthy();
+
+    fireEvent.click(within(directory).getByRole("button", { name: /next/i }));
+    expect(within(directory).getByText(/Showing 21–40 of 45 players/)).toBeTruthy();
+
+    fireEvent.change(within(directory).getByRole("searchbox", { name: "Search players" }), {
+      target: { value: "Player 0" },
+    });
+    expect(within(directory).getByText(/Showing 1–10 of 10 players/)).toBeTruthy();
+  });
+
+  it("explains an empty period instead of drawing an empty chart", () => {
+    render(<StatsView sport="basketball" data={makeData({ sessions: [] })} userId="me" />);
+    expect(screen.getByText("No sessions in this period", { selector: "p" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Player directory" })).toBeNull();
+  });
+});
+
+describe("StatsView, personal", () => {
+  it("shows only the signed-in player's numbers", () => {
+    render(<StatsView sport="basketball" data={makeData()} defaultMode="personal" userId="me" />);
+    expect(screen.getByRole("heading", { name: "My Stats" })).toBeTruthy();
+    expect(tile("Signed up")).toBe("1");
+    expect(tile("Sessions held")).toBe("8");
+    expect(tile("Sign-up rate")).toBe("13%");
+    expect(screen.queryByRole("region", { name: "Player directory" })).toBeNull();
+    expect(screen.queryByText("Riley Regular")).toBeNull();
+    expect(screen.getByRole("link", { name: "View your past sessions" }).getAttribute("href")).toBe(
+      "/basketball/past",
+    );
+  });
+
+  it("handles a player with no responses", () => {
+    render(
+      <StatsView sport="basketball" data={makeData()} defaultMode="personal" userId="nobody" />,
+    );
+    expect(tile("Signed up")).toBe("0");
+    expect(screen.getByText("0 signed up · 8 sessions")).toBeTruthy();
+  });
+
+  it("lets an admin switch to all players", () => {
+    render(
+      <StatsView
+        sport="basketball"
+        data={makeData()}
+        defaultMode="personal"
+        userId="me"
+        canToggleMode
+      />,
+    );
+    fireEvent.click(screen.getByRole("switch", { name: "All players" }));
+    expect(screen.getByRole("heading", { name: "Statistics" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Player directory" })).toBeTruthy();
+  });
+});

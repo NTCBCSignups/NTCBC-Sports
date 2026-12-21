@@ -6,6 +6,8 @@ import { asNameProfile, asMinimalProfile } from "@/lib/supabase/join-guards";
 
 // ── Types ────────────────────────────────────────────────────────
 
+export type SignupRowStatus = "confirmed" | "waitlisted" | "cancelled" | "declined";
+
 /** Minimal row shape returned to the client for all stats computation. */
 export interface SignupRow {
   sessionId: string;
@@ -13,12 +15,15 @@ export interface SignupRow {
   sessionType: string;
   userId: string;
   userName: string;
-  playerCap: number | null;
+  /** Every response is returned, including people who dropped out. */
+  status: SignupRowStatus;
 }
 
 export interface SessionRow {
   id: string;
   date: string;
+  /** "HH:MM:SS", used only to order sessions that share a date. */
+  timeStart: string | null;
   sessionType: string;
   playerCap: number | null;
 }
@@ -32,6 +37,8 @@ export interface CalendarUsageRow {
 }
 
 export interface StatsData {
+  /** Today in the sport timezone (YYYY-MM-DD); anchors the time-range filter. */
+  today: string;
   sessions: SessionRow[];
   signupRows: SignupRow[];
   /** Only populated in trend mode (no userId filter). Empty in personal mode. */
@@ -44,6 +51,30 @@ export interface StatsData {
 
 // ── Query ────────────────────────────────────────────────────────
 
+/** PostgREST returns at most this many rows per request by default. */
+const ROW_PAGE_SIZE = 1000;
+
+/**
+ * Reads every row of a query by walking it in pages. Without this, a sport with
+ * more responses than one page holds would be silently truncated and every
+ * count in the dashboard would be wrong. The query must have a stable order.
+ */
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += ROW_PAGE_SIZE) {
+    const { data, error } = await fetchPage(from, from + ROW_PAGE_SIZE - 1);
+    if (error) {
+      console.error("getStatsData: failed to load a page of rows", error);
+      break;
+    }
+    rows.push(...(data ?? []));
+    if (!data || data.length < ROW_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 /**
  * Fetches data for statistics. All computation happens client-side.
  * @param sport - Sport identifier
@@ -54,61 +85,64 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
   const supabase = await createClient();
   const today = getTodayInSportTimezone();
 
-  // Build signups query — optionally scoped to one user
-  let signupsQuery = supabase
-    .from("signups")
-    .select(
-      "user_id, session_id, sessions!inner(sport, date, session_type, player_cap, status), profiles(full_name, email)",
-    )
-    .eq("sessions.sport", sport)
-    .eq("sessions.status", "active")
-    .lte("sessions.date", today)
-    .in("status", ["confirmed", "waitlisted"]);
+  // Every response is fetched (not just confirmed/waitlisted) so the dashboard
+  // can show who dropped out. Optionally scoped to one user.
+  const signupsPage = (from: number, to: number) => {
+    let query = supabase
+      .from("signups")
+      .select(
+        "id, user_id, session_id, status, sessions!inner(sport, date, session_type, status), profiles(full_name, email)",
+      )
+      .eq("sessions.sport", sport)
+      .eq("sessions.status", "active")
+      .lte("sessions.date", today)
+      .in("status", ["confirmed", "waitlisted", "cancelled", "declined"]);
+    if (userId) query = query.eq("user_id", userId);
+    return query.order("id", { ascending: true }).range(from, to);
+  };
 
-  if (userId) {
-    signupsQuery = signupsQuery.eq("user_id", userId);
-  }
+  const sessionsPage = (from: number, to: number) =>
+    supabase
+      .from("sessions")
+      .select("id, date, time_start, session_type, player_cap")
+      .eq("sport", sport)
+      .eq("status", "active")
+      .lte("date", today)
+      .order("date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
 
   // Parallelize: sessions + signups + config always; user list only in trend mode; calendar always
-  const [{ data: sessions }, { data: signups }, roleUsersResult, config, calendarResult] =
-    await Promise.all([
-      supabase
-        .from("sessions")
-        .select("id, date, session_type, player_cap")
-        .eq("sport", sport)
-        .eq("status", "active")
-        .lte("date", today),
-      signupsQuery,
-      userId
-        ? Promise.resolve({ data: null })
-        : supabase
-            .from("sport_roles")
-            .select("user_id, profiles!sport_roles_user_id_fkey(id, full_name, email)")
-            .eq("sport", sport),
-      getResolvedSportConfig(sport),
-      (() => {
-        let q = supabase
-          .from("calendar_tracking")
-          .select("user_id, mode, created_at, last_used_at, profiles!inner(full_name, email)")
-          .eq("sport", sport);
-        if (userId) q = q.eq("user_id", userId);
-        return q;
-      })(),
-    ]);
+  const [sessions, signups, roleUsersResult, config, calendarResult] = await Promise.all([
+    fetchAllRows(sessionsPage),
+    fetchAllRows(signupsPage),
+    userId
+      ? Promise.resolve({ data: null })
+      : supabase
+          .from("sport_roles")
+          .select("user_id, profiles!sport_roles_user_id_fkey(id, full_name, email)")
+          .eq("sport", sport),
+    getResolvedSportConfig(sport),
+    (() => {
+      let q = supabase
+        .from("calendar_tracking")
+        .select("user_id, mode, created_at, last_used_at, profiles!inner(full_name, email)")
+        .eq("sport", sport);
+      if (userId) q = q.eq("user_id", userId);
+      return q;
+    })(),
+  ]);
 
-  const sessionRows: SessionRow[] = (sessions ?? []).map((s) => ({
+  const sessionRows: SessionRow[] = sessions.map((s) => ({
     id: s.id,
     date: s.date,
+    timeStart: s.time_start,
     sessionType: s.session_type,
     playerCap: s.player_cap,
   }));
 
-  const signupRows: SignupRow[] = (signups ?? []).map((s) => {
-    const sess = s.sessions as unknown as {
-      date: string;
-      session_type: string;
-      player_cap: number | null;
-    };
+  const signupRows: SignupRow[] = signups.map((s) => {
+    const sess = s.sessions as unknown as { date: string; session_type: string };
     const profile = asNameProfile(s.profiles);
     return {
       sessionId: s.session_id,
@@ -116,7 +150,7 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
       sessionType: sess.session_type,
       userId: s.user_id,
       userName: profile?.full_name ?? profile?.email ?? "Unknown",
-      playerCap: sess.player_cap,
+      status: s.status as SignupRowStatus,
     };
   });
 
@@ -157,5 +191,5 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
     };
   });
 
-  return { sessions: sessionRows, signupRows, users, typeLabels, calendarUsage };
+  return { today, sessions: sessionRows, signupRows, users, typeLabels, calendarUsage };
 }

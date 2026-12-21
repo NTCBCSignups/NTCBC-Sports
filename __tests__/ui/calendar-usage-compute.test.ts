@@ -144,12 +144,34 @@ function makeSignupRow(overrides: Partial<SignupRow> = {}): SignupRow {
     sessionType: "practice",
     userId: "user-1",
     userName: "Alice",
-    playerCap: 20,
+    status: "confirmed",
     ...overrides,
   };
 }
 
 describe("computeCalendarCorrelation", () => {
+  it("does not count responses that dropped out as signups", () => {
+    const users = [{ id: "u1" }, { id: "u2" }];
+    const signups = [
+      makeSignupRow({ userId: "u1", sessionId: "s1" }),
+      makeSignupRow({ userId: "u1", sessionId: "s2", status: "cancelled" }),
+      makeSignupRow({ userId: "u1", sessionId: "s3", status: "declined" }),
+      makeSignupRow({ userId: "u2", sessionId: "s1", status: "waitlisted" }),
+    ];
+    const usage = [
+      {
+        userId: "u1",
+        userName: "Alice",
+        mode: "subscribe" as const,
+        createdAt: "2026-05-01T00:00:00Z",
+        lastUsedAt: "2026-06-01T00:00:00Z",
+      },
+    ];
+    const result = computeCalendarCorrelation(signups, usage, users);
+    expect(result?.calendarUsersAvg).toBe(1);
+    expect(result?.nonCalendarUsersAvg).toBe(1);
+  });
+
   it("returns null when no calendar usage", () => {
     const users = [{ id: "u1" }, { id: "u2" }];
     const signups = [makeSignupRow({ userId: "u1" })];
