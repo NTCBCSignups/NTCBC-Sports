@@ -1,6 +1,7 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { pill } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 interface TabPill {
@@ -14,9 +15,6 @@ interface SessionTabPillsProps {
   onSelect?: (value: string) => void;
   interactive?: boolean;
 }
-
-const pill = "rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap";
-const selectedPill = "bg-primary text-primary-foreground shadow-sm";
 
 export default function SessionTabPills({
   tabs,
@@ -32,8 +30,8 @@ export default function SessionTabPills({
           <span
             key={tab.value}
             className={cn(
-              pill,
-              tab.value === activeValue ? selectedPill : "bg-muted text-foreground",
+              pill.base,
+              tab.value === activeValue ? pill.selected : "bg-muted text-foreground",
             )}
           >
             {tab.label}
@@ -60,8 +58,9 @@ export default function SessionTabPills({
           key={tab.value}
           value={tab.value}
           className={cn(
-            pill,
-            "h-auto bg-muted text-foreground hover:bg-accent hover:text-accent-foreground",
+            pill.base,
+            pill.unselected,
+            // `pill.selected`, written against the toggle's own "on" styles.
             "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm",
             "data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground",
           )}

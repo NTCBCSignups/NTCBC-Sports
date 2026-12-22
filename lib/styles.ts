@@ -14,6 +14,19 @@ export const colors = {
   destructiveHover: "text-destructive hover:text-destructive/80",
 } as const;
 
+// ── Pill rows ────────────────────────────────────────────────────
+/**
+ * The pill look, shared by the schedule's session filter and the settings
+ * page's navigation on phones so the two cannot drift apart. Lay the pills out
+ * in a row with `gap-3`.
+ */
+export const pill = {
+  base: "h-auto rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap",
+  selected: "bg-primary text-primary-foreground shadow-sm",
+  unselected:
+    "bg-muted text-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent",
+} as const;
+
 // ── Feedback message classes ─────────────────────────────────────
 export const feedback = {
   success: "text-sm text-success font-medium",

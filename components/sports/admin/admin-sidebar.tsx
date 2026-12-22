@@ -2,6 +2,7 @@
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useOptimistic, useTransition, type ReactNode } from "react";
+import { pill } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,7 @@ export default function AdminLayout({
       {/* Mobile horizontal tabs — 44px touch targets per Apple HIG / WCAG 2.5.5 */}
       <div className="md:hidden relative">
         <nav
-          className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Admin navigation"
         >
           {allTabs.map((tab) => (
@@ -119,8 +120,10 @@ export default function AdminLayout({
               aria-current={activeTab === tab.id ? "page" : undefined}
               onClick={() => navigate(tab.id)}
               className={cn(
-                "h-auto min-h-[44px] gap-1.5 rounded-full px-3.5 py-2.5 has-[>svg]:px-3.5",
-                activeTab === tab.id ? "shadow-sm" : "bg-muted text-muted-foreground",
+                // The schedule's pill look, with an icon and a 44px touch target.
+                pill.base,
+                "min-h-[44px] gap-1.5 has-[>svg]:px-5",
+                activeTab === tab.id ? pill.selected : pill.unselected,
               )}
             >
               <tab.icon className="h-4 w-4 shrink-0" />
