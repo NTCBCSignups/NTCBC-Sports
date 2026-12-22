@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ParticipantLink from "@/components/sports/participant-link";
 import { useSelectSessionPreview, useWarmSessionDetails } from "./session-preview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import { Role, type SessionTab } from "@/config/config-resolver";
 import { canView as checkCanView, canSignup as checkCanSignup } from "@/lib/tab-access";
 import { ListPagination } from "@/components/shared/list-pagination";
 import { PAGE_SIZE, clampPage, pageContaining, pageSlice, parsePage } from "@/lib/pagination";
+import { rememberOpenedSession } from "@/lib/sport-storage";
 import { SESSION_STATUS } from "@/lib/supabase/types";
 import type { SignupStatus, SportSession } from "@/lib/supabase/types";
 import type { ScheduleCard } from "@/lib/schedule-snapshot";
@@ -38,73 +39,57 @@ export function SessionCardGrid({
   cards: allCards,
   highlight,
   preload = false,
-  sport,
   focus,
   requestedPage,
-  syncUrl = true,
+  settled = true,
   ...props
 }: Pick<SessionCardProps, "returnTab" | "sportLabel" | "organizers" | "userRole"> & {
   cards: { session: ScheduleCard; tab: SessionTab }[];
   highlight?: string | null;
   preload?: boolean;
-  sport: string;
-  /** Session the page should open on (a deep link or a just-created session). */
+  /**
+   * Session whose page the list should show: a deep link, a just-created
+   * session, or the one the user is coming back from. The schedule decides
+   * which; the list only follows it.
+   */
   focus?: string | null;
   /** `?page=` from the URL. Ignored when `focus` names a session in this list. */
   requestedPage?: string;
-  /** False while this schedule is only a preview of a pending navigation. */
-  syncUrl?: boolean;
+  /**
+   * False while this schedule stands in for the settled one: a preview of a
+   * pending navigation, or the server's inline render. Those never touch the URL.
+   */
+  settled?: boolean;
 }) {
-  const pageOf = (id: string | null | undefined) => {
-    const index = id ? allCards.findIndex(({ session }) => session.id === id) : -1;
-    return index < 0 ? null : pageContaining(index, PAGE_SIZE.schedule);
-  };
-  const [page, setPage] = useState(() => pageOf(focus) ?? parsePage(requestedPage));
+  const index = focus ? allCards.findIndex(({ session }) => session.id === focus) : -1;
+  const focusPage = index < 0 ? null : pageContaining(index, PAGE_SIZE.schedule);
+  const [page, setPage] = useState(() => focusPage ?? parsePage(requestedPage));
+
+  // The session to show can arrive after the first render (the one the user is
+  // coming back from is unknown while the server's HTML hydrates), so follow
+  // it whenever it changes. Losing it leaves the page where it is.
+  const [followed, setFollowed] = useState(focus);
+  if (focus !== followed) {
+    setFollowed(focus);
+    if (focusPage !== null) setPage(focusPage);
+  }
+
   const top = useRef<HTMLDivElement>(null);
-  // A page chosen here that the URL does not say yet: one restored from the
-  // last opened session, or one picked while the schedule was only a preview.
-  const unwrittenPage = useRef<number | null>(null);
   const current = clampPage(page, allCards.length, PAGE_SIZE.schedule);
   const cards = pageSlice(allCards, current, PAGE_SIZE.schedule);
 
-  // Coming back from a session scrolls to its card (see SessionFilter), so the
-  // card's page has to be showing before that scroll looks for it. Child layout
-  // effects run before the parent's effect, and the storage entry is still there.
-  useLayoutEffect(() => {
-    if (focus) return;
-    try {
-      const stored = sessionStorage.getItem(`last-session:${sport}`);
-      const last = stored ? (JSON.parse(stored) as { sessionId?: string; tab?: string }) : null;
-      const index =
-        last?.tab === props.returnTab
-          ? allCards.findIndex(({ session }) => session.id === last?.sessionId)
-          : -1;
-      if (index >= 0) {
-        const restored = pageContaining(index, PAGE_SIZE.schedule);
-        setPage(restored);
-        unwrittenPage.current = restored;
-      }
-    } catch {
-      // Unreadable storage only means the list opens on its first page.
-    }
-    // Runs once per mount: the tab's grid remounts whenever the tab changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally mount-only, see above
-  }, []);
-
-  // Without this the restored page lives only in component state, so a reload
-  // or the browser's Back button would open page one. It runs after the layout
-  // effect above, and again when a preview becomes the real page.
+  // The URL says which page is on screen, so a reload and the Back button
+  // return to it. This also covers a page reached without the pagination
+  // control: one followed from `focus`, or picked during a preview.
   useEffect(() => {
-    const unwritten = unwrittenPage.current;
-    if (!syncUrl || unwritten === null) return;
-    unwrittenPage.current = null;
-    writePageToUrl(unwritten);
-  }, [syncUrl]);
+    if (settled) writePageToUrl(current);
+  }, [settled, current]);
 
   function showPage(next: number) {
     setPage(next);
-    if (syncUrl) writePageToUrl(next);
-    else unwrittenPage.current = next;
+    // A session named in the URL decides the page on load, so it would win
+    // over the page just chosen.
+    if (settled) writePageToUrl(next, ["highlight", "session"]);
     top.current?.scrollIntoView({ block: "start" });
   }
 
@@ -138,19 +123,18 @@ export function SessionCardGrid({
 }
 
 /**
- * Puts the schedule page in `?page=` without a navigation, so a reload and the
- * Back button return to it. Does nothing unless the address bar is on a
- * schedule (a one-segment URL): the grid can outlive the page it belongs to
- * for a moment while another page loads.
+ * Puts the schedule page in `?page=` without a navigation. Does nothing unless
+ * the address bar is on a schedule (a one-segment URL): the list can outlive
+ * the page it belongs to for a moment while another page loads.
+ *
+ * @param drop - Other parameters to remove in the same write.
  */
-function writePageToUrl(page: number) {
+function writePageToUrl(page: number, drop: string[] = []) {
   if (!/^\/[^/]+\/?$/.test(window.location.pathname)) return;
   const params = new URLSearchParams(window.location.search);
   if (page > 1) params.set("page", String(page));
   else params.delete("page");
-  // A session named in the URL decides the page on load, so it would win.
-  params.delete("highlight");
-  params.delete("session");
+  for (const name of drop) params.delete(name);
   const search = params.toString();
   const next = search ? `?${search}` : window.location.pathname;
   if (next === (window.location.search || window.location.pathname)) return;
@@ -226,10 +210,7 @@ export default function SessionCard({
               preventDefault: () => event.preventDefault(),
             });
             if (!returnTab) return;
-            sessionStorage.setItem(
-              `last-session:${session.sport}`,
-              JSON.stringify({ sessionId: session.id, tab: returnTab }),
-            );
+            rememberOpenedSession(session.sport, { sessionId: session.id, tab: returnTab });
           }}
           className="absolute inset-0 z-10"
           aria-label={`View ${displayTitle} details`}

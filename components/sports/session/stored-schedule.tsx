@@ -156,12 +156,15 @@ export function StoredSchedule({
   destinationSearch,
   onSelectTab,
   live,
+  inline = false,
 }: {
   sport: string;
   userId: string | null;
   destinationSearch?: string;
   onSelectTab?: (value: string) => void;
   live?: { snapshot: SavedSchedule; query: ScheduleQuery };
+  /** The route's own render, which the navigation surface is about to replace. */
+  inline?: boolean;
 }) {
   const stored = useStoredSchedule(scheduleKey(sport, userId), live?.snapshot);
   const routeParams = useSearchParams();
@@ -169,6 +172,9 @@ export function StoredSchedule({
     destinationSearch === undefined ? routeParams : new URLSearchParams(destinationSearch);
   const snapshot = stored ?? live?.snapshot;
   if (!snapshot || snapshot.userId !== userId) return <BlankNavigation />;
+  // The page always comes from the address: the schedule rewrites `?page=`
+  // without a navigation, so the server's copy of the query can be behind it.
+  const page = params.get("page") ?? undefined;
   return (
     <>
       {!live && <BrowsePending />}
@@ -176,13 +182,16 @@ export function StoredSchedule({
         sport={sport}
         live={!!live}
         snapshot={snapshot}
+        settled={!inline && !onSelectTab}
         query={
-          live?.query ?? {
-            tab: params.get("tab") ?? undefined,
-            session: params.get("session") ?? undefined,
-            highlight: params.get("highlight") ?? undefined,
-            page: params.get("page") ?? undefined,
-          }
+          live
+            ? { ...live.query, page }
+            : {
+                tab: params.get("tab") ?? undefined,
+                session: params.get("session") ?? undefined,
+                highlight: params.get("highlight") ?? undefined,
+                page,
+              }
         }
         onSelectTab={onSelectTab}
       />
@@ -210,9 +219,11 @@ export function ScheduleRoute(frame: ScheduleFrame) {
     return () => publish((current) => (current === frame ? null : current));
   }, [publish, frame]);
   if (attached) return null;
+  // With a navigation surface, this inline render lasts until the surface
+  // takes over, so it is a stand-in and leaves the settling to the surface.
   return frame.live ? (
-    <SchedulePageView sport={frame.sport} {...frame.live} live />
+    <SchedulePageView sport={frame.sport} {...frame.live} live settled={!publish} />
   ) : (
-    <StoredSchedule sport={frame.sport} userId={frame.userId} />
+    <StoredSchedule sport={frame.sport} userId={frame.userId} inline={!!publish} />
   );
 }
