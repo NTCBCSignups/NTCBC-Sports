@@ -4,7 +4,15 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -45,15 +53,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { CollapsibleSection } from "@/components/shared/collapsible-section";
+import { ListPagination } from "@/components/shared/list-pagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TeamMemberBadge } from "@/components/sports/badges";
 import AdminAccessRequests from "@/components/sports/admin/admin-access-requests";
 import { StickyActionBar } from "@/components/sports/admin/sticky-action-bar";
 import { formatDate } from "@/lib/format";
+import { PAGE_SIZE } from "@/lib/pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { colors } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { Search, UserPlus, MoreVertical, UserMinus, Crown } from "lucide-react";
+import { Search, UserPlus, MoreVertical, UserMinus, Crown, Users } from "lucide-react";
 import { toast } from "sonner";
 import {
   updateMemberRole,
@@ -197,8 +208,11 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
     return result;
   }, [members, search, roleFilter, sortKey, sortAsc]);
 
+  const { rows: visible, setPage, control: paging } = usePagination(filtered, PAGE_SIZE.people);
+
   const handleSort = useCallback(
     (field: SortKey) => {
+      setPage(1);
       if (field === sortKey) {
         setSortAsc((prev) => !prev);
       } else {
@@ -206,20 +220,24 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
         setSortAsc(true);
       }
     },
-    [sortKey],
+    [sortKey, setPage],
   );
 
   // ── Selection ──────────────────────────────────────────────────
 
-  const allSelected = filtered.length > 0 && filtered.every((m) => selected.has(m.id));
+  // The header checkbox acts on the rows you can see. Selections on other pages are kept.
+  const allSelected = visible.length > 0 && visible.every((m) => selected.has(m.id));
 
   const toggleAll = useCallback(() => {
-    if (allSelected) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(filtered.map((m) => m.id)));
-    }
-  }, [allSelected, filtered]);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const member of visible) {
+        if (allSelected) next.delete(member.id);
+        else next.add(member.id);
+      }
+      return next;
+    });
+  }, [allSelected, visible]);
 
   const toggleOne = useCallback((id: string) => {
     setSelected((prev) => {
@@ -312,11 +330,20 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
           <Input
             placeholder="Search by name or email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             className="pl-9"
           />
         </div>
-        <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
+        <Select
+          value={roleFilter}
+          onValueChange={(v) => {
+            setRoleFilter(v as RoleFilter);
+            setPage(1);
+          }}
+        >
           <SelectTrigger className="w-full sm:w-auto sm:min-w-[140px]">
             <SelectValue />
           </SelectTrigger>
@@ -331,14 +358,26 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
 
       {/* Members List */}
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-4">
-          {search || roleFilter !== "all" ? "No members match your filters." : "No members yet."}
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Users />
+            </EmptyMedia>
+            <EmptyTitle>
+              {search || roleFilter !== "all" ? "No members match your filters" : "No members yet"}
+            </EmptyTitle>
+            <EmptyDescription>
+              {search || roleFilter !== "all"
+                ? "Try a different search or role."
+                : "Add a member to get started."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           {/* Mobile cards */}
           <div className="md:hidden space-y-2">
-            {filtered.map((member) => (
+            {visible.map((member) => (
               <MobileCard
                 key={member.id}
                 member={member}
@@ -357,7 +396,11 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
               <TableHeader>
                 <TableRow className="bg-muted/50">
                   <TableHead className="w-10">
-                    <Checkbox checked={allSelected} onCheckedChange={toggleAll} />
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={toggleAll}
+                      aria-label="Select all members on this page"
+                    />
                   </TableHead>
                   <TableHead>
                     <SortButton current={sortKey} asc={sortAsc} field="name" onSort={handleSort}>
@@ -391,7 +434,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((member) => (
+                {visible.map((member) => (
                   <TableRow
                     key={member.id}
                     data-state={selected.has(member.id) ? "selected" : undefined}
@@ -400,6 +443,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
                       <Checkbox
                         checked={selected.has(member.id)}
                         onCheckedChange={() => toggleOne(member.id)}
+                        aria-label={`Select ${member.fullName ?? member.email ?? "member"}`}
                       />
                     </TableCell>
                     <TableCell>
@@ -459,6 +503,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
               </TableBody>
             </Table>
           </div>
+          <ListPagination {...paging} itemLabel="people" label="People pages" />
         </>
       )}
 
@@ -536,8 +581,12 @@ function MobileCard({
   disabled: boolean;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-3 flex items-center gap-3">
-      <Checkbox checked={selected} onCheckedChange={onToggle} />
+    <Card className="flex-row items-center gap-3 rounded-lg p-3 shadow-none">
+      <Checkbox
+        checked={selected}
+        onCheckedChange={onToggle}
+        aria-label={`Select ${member.fullName ?? member.email ?? "member"}`}
+      />
       <Avatar className="h-8 w-8 shrink-0">
         <AvatarImage src={member.avatarUrl ?? undefined} />
         <AvatarFallback className="text-xs">
@@ -567,7 +616,7 @@ function MobileCard({
         {member.totalSignups}
       </div>
       <RowActions onEditRole={onEditRole} onRemove={onRemove} disabled={disabled} />
-    </div>
+    </Card>
   );
 }
 
@@ -585,6 +634,7 @@ function RowActions({
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-10 w-10" disabled={disabled}>
           <MoreVertical className="h-4 w-4" />
+          <span className="sr-only">Member actions</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -617,16 +667,21 @@ function SortButton({
 }) {
   const active = current === field;
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="xs"
       onClick={() => onSort(field)}
+      aria-label={`Sort by ${field}${active ? (asc ? ", ascending" : ", descending") : ""}`}
       className={cn(
-        "text-xs font-medium hover:text-foreground transition-colors",
+        "-ml-2 font-medium hover:bg-transparent hover:text-foreground dark:hover:bg-transparent",
         active ? "text-foreground" : "text-muted-foreground",
       )}
     >
       {children}
-      <span className={cn("ml-0.5", !active && "invisible")}>{asc ? "↑" : "↓"}</span>
-    </button>
+      <span aria-hidden className={cn("ml-0.5", !active && "invisible")}>
+        {asc ? "↑" : "↓"}
+      </span>
+    </Button>
   );
 }
 
@@ -898,11 +953,13 @@ function AddMemberDialog({
               <p className="text-sm text-muted-foreground py-2">No users found.</p>
             )}
             {results.map((user) => (
-              <button
+              <Button
                 key={user.id}
+                variant="ghost"
+                aria-pressed={selectedUser?.id === user.id}
                 onClick={() => setSelectedUser(user)}
                 className={cn(
-                  "w-full flex items-center gap-2 p-2 rounded-md hover:bg-muted transition-colors text-left",
+                  "h-auto w-full justify-start gap-2 p-2 text-left font-normal whitespace-normal hover:bg-muted",
                   selectedUser?.id === user.id && "bg-muted ring-1 ring-primary",
                 )}
               >
@@ -921,7 +978,7 @@ function AddMemberDialog({
                 {selectedUser?.id === user.id && (
                   <UserPlus className="h-4 w-4 text-primary shrink-0" />
                 )}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

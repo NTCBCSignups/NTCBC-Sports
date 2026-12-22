@@ -105,7 +105,6 @@ export function buildInitialState(
     description: config.description ?? "",
     homepageVisibility: config.homepageVisibility ?? Role.anon,
     day: config.day,
-    organizers: config.organizers,
     waiverLink: config.waiverLink ?? "",
     locationName: config.location.name,
     locationAddress: config.location.address,

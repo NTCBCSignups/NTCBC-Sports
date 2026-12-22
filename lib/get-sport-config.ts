@@ -22,6 +22,15 @@ const getCatalogEntries = unstable_cache(
   { revalidate: 300 },
 );
 
+/**
+ * Every sport's card, whatever its homepage visibility. For pages about a
+ * user's own records (their past sessions), which must still name a sport
+ * whose card is hidden from the homepage.
+ */
+export async function getAllSportSummaries() {
+  return (await getCatalogEntries()).map(({ card }) => card);
+}
+
 export async function getPublicCatalog(userId: string | null) {
   const entries = await getCatalogEntries();
   if (!userId) return visibleCatalog(entries, () => Role.anon);

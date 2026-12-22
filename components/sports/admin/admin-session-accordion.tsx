@@ -9,6 +9,13 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -57,7 +64,21 @@ export default function SessionAccordion({
   const sessionTabs = config.tabs.map((tab) => ({ value: tab.value, label: tab.label }));
 
   if (sessions.length === 0) {
-    return <p className="text-sm text-muted-foreground py-4">No sessions.</p>;
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CalendarDays />
+          </EmptyMedia>
+          <EmptyTitle>No sessions</EmptyTitle>
+          <EmptyDescription>
+            {muted
+              ? "Sessions appear here once they have taken place."
+              : "Create a session to get started."}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
   }
 
   return (

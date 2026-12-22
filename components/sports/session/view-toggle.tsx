@@ -1,6 +1,6 @@
 "use client";
 
-import { ScrollablePills } from "@/components/ui/scrollable-pills";
+import { ScrollablePills } from "@/components/shared/scrollable-pills";
 
 interface ViewToggleProps {
   views: { id: string; label: string }[];

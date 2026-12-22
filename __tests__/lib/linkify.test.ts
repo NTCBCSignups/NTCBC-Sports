@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { URL_RE } from "@/components/ui/linkify-text";
+import { URL_RE } from "@/components/shared/linkify-text";
 
 /**
  * Tests the URL regex used by LinkifyText to ensure it correctly

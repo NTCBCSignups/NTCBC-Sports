@@ -25,9 +25,10 @@ describe("Dialog positioning safety", () => {
         continue;
       }
 
-      // Only check files that have overflow-y-auto (scrollable dialogs)
-      if (content.includes("overflow-y-auto") && !content.includes("overscroll-contain")) {
-        violations.push(`${file}: Has overflow-y-auto but missing overscroll-contain`);
+      // These three classes are local additions to the shadcn source. Refreshing
+      // the component from the registry drops them, so require all of them.
+      for (const cls of ["max-h-[calc(100dvh-2rem)]", "overflow-y-auto", "overscroll-contain"]) {
+        if (!content.includes(cls)) violations.push(`${file}: missing ${cls}`);
       }
     }
 

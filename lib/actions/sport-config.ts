@@ -76,11 +76,14 @@ export async function updateSportConfig(
   }
 
   // Preserve unknown keys by overlaying managed fields on top of existing JSON payload.
+  // The stored JSON may still hold a legacy free-text `organizers` key. Nothing
+  // reads it now (see lib/get-organizers.ts), but releases before that change
+  // refuse a sport whose row lacks it, so it is left in place rather than
+  // stripped. Remove it with a migration once no such release can be running.
   const mergedConfig: SportConfigPayload = {
     ...existingConfig,
     homepageVisibility: parsed.data.homepageVisibility ?? existingConfig.homepageVisibility,
     day: parsed.data.day,
-    organizers: parsed.data.organizers,
     waiverLink: parsed.data.waiverLink || undefined,
     location: {
       name: parsed.data.location.name,
@@ -116,7 +119,7 @@ export async function updateSportConfig(
 
   revalidatePath("/");
   revalidatePath(`/${sport}`);
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
 
   return { success: true };
 }

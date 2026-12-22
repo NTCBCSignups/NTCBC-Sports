@@ -15,12 +15,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CalendarDays, Copy, Download, AlertTriangle } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { trackCalendarDownload } from "@/lib/actions/calendar";
 
 type ExportMode = "subscribe" | "download";
+const EXPORT_MODES: { value: ExportMode; label: string }[] = [
+  { value: "subscribe", label: "Subscribe" },
+  { value: "download", label: "Download" },
+];
 const preferences = z.object({
   mode: z.enum(["subscribe", "download"]),
   selected: z.array(z.string()).nullable(),
@@ -163,18 +167,27 @@ export default function CalendarExportButton({ sport, userId, tabs }: CalendarEx
 
         <div className="space-y-5">
           {/* Mode tabs */}
-          <div className="flex gap-2">
-            <ModeTab
-              active={mode === "subscribe"}
-              onClick={() => setMode("subscribe")}
-              label="Subscribe"
-            />
-            <ModeTab
-              active={mode === "download"}
-              onClick={() => setMode("download")}
-              label="Download"
-            />
-          </div>
+          <ToggleGroup
+            type="single"
+            spacing={2}
+            aria-label="Export mode"
+            value={mode}
+            onValueChange={(value) => {
+              // Radix sends "" when the active item is pressed again; keep a mode selected.
+              const next = EXPORT_MODES.find((option) => option.value === value);
+              if (next) setMode(next.value);
+            }}
+          >
+            {EXPORT_MODES.map((option) => (
+              <ToggleGroupItem
+                key={option.value}
+                value={option.value}
+                className="h-auto rounded-full bg-muted px-4 py-1.5 text-foreground hover:bg-accent hover:text-accent-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm"
+              >
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
           {/* Mode description */}
           <p className="text-sm text-muted-foreground">
@@ -260,30 +273,5 @@ export default function CalendarExportButton({ sport, userId, tabs }: CalendarEx
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ModeTab({
-  active,
-  onClick,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-        active
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "bg-muted text-foreground hover:bg-accent",
-      )}
-    >
-      {label}
-    </button>
   );
 }

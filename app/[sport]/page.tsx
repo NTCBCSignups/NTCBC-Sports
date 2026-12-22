@@ -11,6 +11,7 @@ import {
   getUserAccessRequestStatus,
   getUserSignupStatuses,
 } from "@/lib/get-data";
+import { getSportOrganizers } from "@/lib/get-organizers";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import {
   nextSignupOpening,
@@ -35,9 +36,10 @@ async function LiveSchedule({
   const fetchedAt = Date.now();
   const config = await getResolvedSportConfig(sport);
   if (!config) notFound();
-  const [role, sessions] = await Promise.all([
+  const [role, sessions, organizers] = await Promise.all([
     userId ? getCachedUserSportRole(userId, sport).then((r) => r.role) : Role.anon,
     getUpcomingSessions(sport),
+    getSportOrganizers(sport),
   ]);
   const [requestStatus, statuses] = await Promise.all([
     userId && config.tabs.some((tab) => getFirstUnmetLevel(tab, role))
@@ -68,7 +70,7 @@ async function LiveSchedule({
     }),
   );
   const snapshot = {
-    ...scheduleMetadata(config, role),
+    ...scheduleMetadata(config, role, organizers),
     userId,
     requestStatus,
     cards,

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Configurator } from "@/components/ui/configurator";
+import { Configurator } from "@/components/shared/configurator";
 import SessionForm, { sessionToFormState } from "@/components/sports/session/session-form";
 import { updateSession } from "@/lib/actions/sessions";
 import { VALID_SESSION_INPUT } from "../fixtures/session";

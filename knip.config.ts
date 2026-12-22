@@ -10,8 +10,13 @@ const config: KnipConfig = {
   project: ["**/*.{ts,tsx}"],
   ignore: ["__tests__/**"],
   ignoreDependencies: ["tw-animate-css", "tailwindcss"],
-  // System tools (qrencode, ifconfig, awk) used in npm scripts are not npm packages
-  ignoreBinaries: ["qrencode", "ifconfig", "awk"],
+  // System tools (qrencode, ifconfig) used in npm scripts are not npm packages
+  ignoreBinaries: ["qrencode", "ifconfig"],
+  // components/ui holds unmodified shadcn registry output. Its files export the
+  // full upstream API, so unused exports there are expected, not dead code.
+  ignoreIssues: {
+    "components/ui/**": ["exports", "types"],
+  },
   rules: {
     // Fail on structural issues (dead files, missing deps)
     files: "error",

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { DraggableList } from "@/components/ui/draggable-list";
+import { DraggableList } from "@/components/shared/draggable-list";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -65,7 +65,7 @@ function SettingsCard({
   return (
     <Collapsible asChild>
       <Card>
-        <CollapsibleTrigger className="flex w-full items-center gap-3 text-left cursor-pointer group [&[data-state=closed]>div>svg.collapse-icon]:rotate-0">
+        <CollapsibleTrigger className="flex w-full items-center gap-3 text-left group [&[data-state=closed]>div>svg.collapse-icon]:rotate-0">
           <CardHeader className="flex-1">
             <CardTitle className="text-base">{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
@@ -106,6 +106,7 @@ function validInputClass(
 }
 
 interface GeneralSettingsSectionProps {
+  organizers?: string;
   state: SportConfigFormState;
   setState: Dispatch<SetStateAction<SportConfigFormState>>;
   fieldErrors: FieldErrors;
@@ -121,6 +122,7 @@ interface GeneralSettingsSectionProps {
  * - Card boundaries leverage Gestalt common-regions principle for stronger visual grouping
  */
 export function GeneralSettingsSection({
+  organizers,
   state,
   setState,
   fieldErrors,
@@ -297,17 +299,12 @@ export function GeneralSettingsSection({
             <FieldError error={fieldErrors.day} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="organizers">Organisers</Label>
-            <Input
-              id="organizers"
-              value={state.organizers}
-              className={validInputClass("organizers", fieldErrors, touchedFields)}
-              onChange={(event) =>
-                setState((prev) => ({ ...prev, organizers: event.target.value }))
-              }
-              onBlur={() => onBlur("organizers")}
-            />
-            <FieldError error={fieldErrors.organizers} />
+            <p className="text-sm leading-none font-medium">Leaders</p>
+            <p className="text-sm text-foreground">{organizers ?? "No leaders yet"}</p>
+            <p className="text-xs text-muted-foreground">
+              Shown on every session. Leaders are the people with the Admin role for this sport;
+              change them in the People tab.
+            </p>
           </div>
         </div>
       </SettingsCard>

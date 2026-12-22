@@ -2,6 +2,14 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { colors } from "@/lib/styles";
 import {
   Table,
@@ -11,8 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Check, X } from "lucide-react";
+import { Check, Inbox, X } from "lucide-react";
 import { reviewTeamAccessRequest } from "@/lib/actions/team-access";
+import { ListPagination } from "@/components/shared/list-pagination";
+import { usePagination } from "@/hooks/use-pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { StatusBadge } from "@/components/sports/badges";
 import { formatDate } from "@/lib/format";
 import { displayName } from "@/lib/format";
@@ -34,6 +45,7 @@ interface AdminAccessRequestsProps {
 
 export default function AdminAccessRequests({ sport, requests }: AdminAccessRequestsProps) {
   const [pending, setPending] = useState<string | null>(null);
+  const paging = usePagination(requests, PAGE_SIZE.accessRequests);
 
   const handleReview = async (requestId: string, status: "approved" | "rejected") => {
     setPending(requestId);
@@ -43,15 +55,25 @@ export default function AdminAccessRequests({ sport, requests }: AdminAccessRequ
   };
 
   if (requests.length === 0) {
-    return <p className="text-sm text-muted-foreground py-4">No access requests.</p>;
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Inbox />
+          </EmptyMedia>
+          <EmptyTitle>No access requests</EmptyTitle>
+          <EmptyDescription>Requests to join the team will appear here.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
   }
 
   return (
     <>
       {/* Mobile card layout */}
       <div className="md:hidden space-y-3">
-        {requests.map((request) => (
-          <div key={request.id} className="rounded-lg border bg-card p-4 space-y-3">
+        {paging.rows.map((request) => (
+          <Card key={request.id} className="gap-3 rounded-lg p-4 shadow-none">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-sm truncate">{displayName(request.profiles)}</p>
@@ -88,7 +110,7 @@ export default function AdminAccessRequests({ sport, requests }: AdminAccessRequ
                 </Button>
               </div>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 
@@ -105,7 +127,7 @@ export default function AdminAccessRequests({ sport, requests }: AdminAccessRequ
             </TableRow>
           </TableHeader>
           <TableBody>
-            {requests.map((request) => (
+            {paging.rows.map((request) => (
               <TableRow key={request.id}>
                 <TableCell>{displayName(request.profiles)}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">
@@ -146,6 +168,12 @@ export default function AdminAccessRequests({ sport, requests }: AdminAccessRequ
           </TableBody>
         </Table>
       </div>
+      <ListPagination
+        {...paging.control}
+        itemLabel="requests"
+        label="Access requests pages"
+        className="mt-4"
+      />
     </>
   );
 }

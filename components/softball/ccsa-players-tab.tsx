@@ -6,7 +6,16 @@ import { Check, Trash2, UserCheck } from "lucide-react";
 import { WaiverBadge } from "@/components/sports/badges";
 import type { WaiverStatus } from "@/lib/supabase/types";
 import { colors, statusColors } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -31,6 +40,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { PlayerPreviewEntry, PlayersPreview } from "@/lib/softball/ccsa-preview";
+
+// Compact uppercase header cells; the shadcn default is a 40px-tall foreground cell.
+const headClass = "h-auto px-4 py-2 text-muted-foreground";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -179,19 +191,26 @@ export default function CcsaPlayersTab({
           <p className="text-xs text-muted-foreground">
             {playersPreview.teamName} · {playersPreview.players.length} players total
           </p>
-          <div className="rounded-lg border overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-xs text-muted-foreground uppercase">
-                <tr>
-                  <th className="px-4 py-2">Name</th>
-                  <th className="px-4 py-2 hidden xl:table-cell">CCSA Email</th>
-                  <th className="px-4 py-2">Waiver</th>
-                  <th className="sticky right-0 bg-muted px-3 py-2 border-l max-w-[120px] sm:max-w-none">
+          <div className="rounded-lg border overflow-hidden">
+            <Table>
+              <TableHeader className="bg-muted text-xs uppercase">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className={headClass}>Name</TableHead>
+                  <TableHead className={cn(headClass, "hidden xl:table-cell")}>
+                    CCSA Email
+                  </TableHead>
+                  <TableHead className={headClass}>Waiver</TableHead>
+                  <TableHead
+                    className={cn(
+                      headClass,
+                      "sticky right-0 bg-muted px-3 border-l max-w-[120px] sm:max-w-none",
+                    )}
+                  >
                     Team Access
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {playersPreview.players.map((p) => {
                   const isDismissed = dismissedMatches.has(p.email);
                   const rawAccess = getAccessStatus(p, teamMembers, allProfiles);
@@ -202,17 +221,17 @@ export default function CcsaPlayersTab({
                   const isSuggested = rawAccess.status !== "none" && rawAccess.via === "suggested";
 
                   return (
-                    <tr key={p.email}>
-                      <td className="px-4 py-2 whitespace-nowrap">
+                    <TableRow key={p.email} className="hover:bg-transparent">
+                      <TableCell className="px-4">
                         {p.first_name} {p.last_name}
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground hidden xl:table-cell">
+                      </TableCell>
+                      <TableCell className="px-4 whitespace-normal text-muted-foreground hidden xl:table-cell">
                         {p.email}
-                      </td>
-                      <td className="px-4 py-2 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-4">
                         <WaiverBadge status={p.waiver_status as WaiverStatus} />
-                      </td>
-                      <td className="sticky right-0 bg-card border-l px-3 py-2 max-w-[120px] sm:max-w-none overflow-x-auto">
+                      </TableCell>
+                      <TableCell className="sticky right-0 bg-card border-l px-3 whitespace-normal max-w-[120px] sm:max-w-none overflow-x-auto">
                         {access.status === "on-team" && access.via === "exact" && (
                           <span className={`inline-flex items-center gap-1 ${colors.success}`}>
                             <Check className="h-4 w-4 shrink-0" />
@@ -274,8 +293,10 @@ export default function CcsaPlayersTab({
                               No account
                             </Badge>
                             {isDismissed && isSuggested && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="link"
+                                size="xs"
                                 onClick={() =>
                                   setDismissedMatches((prev) => {
                                     const next = new Set(prev);
@@ -283,19 +304,19 @@ export default function CcsaPlayersTab({
                                     return next;
                                   })
                                 }
-                                className="text-xs text-info hover:text-info/80 hover:underline"
+                                className="h-auto p-0 font-normal text-info hover:text-info/80"
                               >
                                 Undo
-                              </button>
+                              </Button>
                             )}
                           </span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           <AlertDialog>

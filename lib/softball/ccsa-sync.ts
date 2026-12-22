@@ -136,7 +136,7 @@ export async function syncCcsaWaivers() {
       };
     }
 
-    revalidatePath(`/${SPORT}/admin`);
+    revalidatePath(`/${SPORT}/settings`);
     revalidatePath(`/${SPORT}`);
     return { success: true, count: players.length, players: playerSummary };
   } catch (e) {
@@ -242,7 +242,7 @@ export async function approveCcsaPlayersForTeam() {
     .eq("sport", SPORT)
     .eq("status", "pending");
 
-  revalidatePath(`/${SPORT}/admin`);
+  revalidatePath(`/${SPORT}/settings`);
   revalidatePath(`/${SPORT}`);
   return { success: true, count: newProfiles.length };
 }
@@ -256,7 +256,7 @@ export async function deleteAllCcsaPlayers() {
 
   if (error) return { error: error.message };
 
-  revalidatePath(`/${SPORT}/admin`);
+  revalidatePath(`/${SPORT}/settings`);
   revalidatePath(`/${SPORT}`);
   return { success: true };
 }
@@ -376,7 +376,7 @@ export async function applyCcsaGameSync(sessionType: string, games: GameRow[]) {
     }
   }
 
-  revalidatePath(`/${SPORT}/admin`);
+  revalidatePath(`/${SPORT}/settings`);
   revalidatePath(`/${SPORT}`);
   return results;
 }
@@ -399,7 +399,7 @@ export async function cancelStaleCcsaGames(sessionType: string, sessionIds: stri
 
   if (error) return { error: error.message };
 
-  revalidatePath(`/${SPORT}/admin`);
+  revalidatePath(`/${SPORT}/settings`);
   revalidatePath(`/${SPORT}`);
   return { success: true, count: sessionIds.length };
 }
@@ -444,7 +444,7 @@ export async function syncCcsaGameNotes(games: GameRow[]) {
 
   const count = results.filter(Boolean).length;
 
-  revalidatePath(`/${SPORT}/admin`);
+  revalidatePath(`/${SPORT}/settings`);
   revalidatePath(`/${SPORT}`);
   return { success: true, count };
 }

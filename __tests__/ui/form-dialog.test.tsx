@@ -2,8 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, cleanup } from "@testing-library/react";
 import { createElement, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
-import { FormDialog, type FormDialogProps } from "@/components/ui/form-dialog";
-import { useConfigurator } from "@/components/ui/configurator";
+import { FormDialog, type FormDialogProps } from "@/components/shared/form-dialog";
+import { useConfigurator } from "@/components/shared/configurator";
 
 // ── Mock shadcn/ui Dialog ────────────────────────────────────────
 // FormDialog uses Dialog, DialogContent, etc. In happy-dom we mock them

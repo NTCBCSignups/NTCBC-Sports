@@ -49,7 +49,6 @@ export const updateSportConfigInputSchema = z
     description: z.string().optional(),
     homepageVisibility: z.union([roleSchema, z.literal("hidden")]).optional(),
     day: z.string().min(1),
-    organizers: z.string().min(1),
     waiverLink: z.string().url().optional(),
     location: z.object({
       name: z.string().min(1),
@@ -133,7 +132,6 @@ export const sportConfigFieldSchemas = {
   emoji: requiredString,
   type: requiredString,
   day: requiredString,
-  organizers: requiredString,
   waiverLink: z.string().url().optional(),
   locationName: requiredString,
   locationAddress: requiredString,
@@ -148,7 +146,6 @@ const FIELD_LABELS: Record<SportConfigFieldName, string> = {
   emoji: "Emoji",
   type: "Sport type",
   day: "Schedule",
-  organizers: "Organisers",
   waiverLink: "Waiver link",
   locationName: "Venue name",
   locationAddress: "Address",

@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -185,13 +186,11 @@ export function SessionTabDialog({
 
           <div className="rounded-md border p-4 space-y-3">
             <div className="flex items-center gap-2">
-              <input
+              <Checkbox
                 id="tab-signup-dialog-enabled"
-                type="checkbox"
-                className="h-4 w-4 rounded border-input"
                 checked={!!tabDraft.signupConfirmationDialog}
-                onChange={(event) => {
-                  if (event.target.checked) {
+                onCheckedChange={(checked) => {
+                  if (checked === true) {
                     setTabDraft((prev) => ({
                       ...prev,
                       signupConfirmationDialog: prev.signupConfirmationDialog ?? {

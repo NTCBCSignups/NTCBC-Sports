@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
+ * Shown when a participant tries to change their response to a session whose
+ * day has ended. Admins correct past records through the admin tools instead.
+ */
+export const PAST_SESSION_LOCKED =
+  "This session has already taken place, so your response can no longer be changed.";
+
+/**
  * Returns whether signup is currently open for a session based on its
  * `signup_open` and `signup_close` timestamps.
  */

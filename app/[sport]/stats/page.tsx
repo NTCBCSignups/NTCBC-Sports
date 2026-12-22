@@ -24,7 +24,7 @@ export default async function UserStatsPage({ params }: { params: Promise<{ spor
   const data = await getStatsData(sport, isAdmin ? undefined : user.id);
 
   return (
-    <div className="max-w-4xl mx-auto mb-12 space-y-6 px-4">
+    <div className="max-w-4xl mx-auto mb-12 space-y-6">
       <ParticipantFreshness fetchedAt={Date.now()} />
       <BreadcrumbNav
         items={[
@@ -33,7 +33,13 @@ export default async function UserStatsPage({ params }: { params: Promise<{ spor
         ]}
         current="Statistics"
       />
-      <StatsView data={data} defaultMode="personal" userId={user.id} canToggleMode={isAdmin} />
+      <StatsView
+        sport={sport}
+        data={data}
+        defaultMode="personal"
+        userId={user.id}
+        canToggleMode={isAdmin}
+      />
     </div>
   );
 }

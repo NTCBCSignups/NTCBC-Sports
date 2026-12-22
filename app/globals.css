@@ -62,6 +62,10 @@
   --color-status-info: var(--status-info);
   --color-status-info-foreground: var(--status-info-foreground);
   --color-status-info-border: var(--status-info-border);
+  /* Analytics participation states (see components/sports/statistics) */
+  --color-viz-signed-up: var(--viz-signed-up);
+  --color-viz-dropped-out: var(--viz-dropped-out);
+  --color-viz-waitlisted: var(--viz-waitlisted);
 }
 
 :root {
@@ -114,6 +118,11 @@
   --status-info: oklch(0.96 0.02 250);
   --status-info-foreground: oklch(0.4 0.15 250);
   --status-info-border: oklch(0.85 0.06 250);
+  /* Analytics participation states. One colour per state, shared by the chart
+     and the per-player dots. Colour-blind checked on light surfaces. */
+  --viz-signed-up: #257de0;
+  --viz-dropped-out: #f47230;
+  --viz-waitlisted: #00b894;
 }
 
 .dark {
@@ -165,6 +174,10 @@
   --status-info: oklch(0.25 0.04 250);
   --status-info-foreground: oklch(0.88 0.06 250);
   --status-info-border: oklch(0.4 0.07 250);
+  /* Analytics participation states, stepped for dark surfaces. */
+  --viz-signed-up: #338ced;
+  --viz-dropped-out: #e76624;
+  --viz-waitlisted: #00a888;
 }
 
 .sakura {
@@ -279,6 +292,17 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Tailwind v4 resets buttons to the default cursor. Restore the pointer here
+     rather than in components/ui, so shadcn components stay unmodified. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  [role="tab"]:not(:disabled),
+  [role="switch"]:not(:disabled),
+  [role="checkbox"]:not(:disabled),
+  [role="combobox"]:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 }
 

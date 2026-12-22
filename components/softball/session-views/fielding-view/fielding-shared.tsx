@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   ALL_POSITIONS,
@@ -138,12 +139,15 @@ export function CollapsibleDiamond({
 }) {
   return (
     <>
-      <button
+      <Button
+        variant="link"
+        size="xs"
+        aria-expanded={show}
         onClick={onToggle}
-        className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        className="h-auto p-0 font-normal text-muted-foreground hover:text-foreground"
       >
         {show ? "Hide" : "Show"} diamond
-      </button>
+      </Button>
       <div
         className={cn(
           "grid transition-[grid-template-rows] duration-300 ease-in-out",
@@ -174,6 +178,7 @@ export function FieldingTable({ innings, renderCell, editorLayout }: FieldingTab
 
   return (
     <div className={editorLayout ? "pr-6" : "overflow-x-auto"}>
+      {/* eslint-disable-next-line no-restricted-syntax -- dense positions-by-innings grid: shadcn Table wraps itself in an overflow container, which would capture the sticky first column and scroll-snap owned by the parent scroller */}
       <table className="w-max border-collapse text-xs">
         <thead>
           <tr>

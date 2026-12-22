@@ -10,6 +10,8 @@ import {
 export interface SportConfigFormProps {
   sport: string;
   initialConfig: ResolvedSportConfig;
+  /** Names of the sport's admins, shown read-only. Derived, never edited here. */
+  organizers?: string;
 }
 
 export interface EditableTabPermissions {
@@ -43,7 +45,6 @@ export interface SportConfigFormState {
   description: string;
   homepageVisibility: Role | "hidden";
   day: string;
-  organizers: string;
   waiverLink: string;
   locationName: string;
   locationAddress: string;

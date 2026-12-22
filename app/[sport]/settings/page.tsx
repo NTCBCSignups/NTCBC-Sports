@@ -3,13 +3,14 @@ import NavigationBoundary from "@/components/sports/navigation-boundary";
 import { createClient } from "@/lib/supabase/server";
 import { getUser, getUserSportRole } from "@/lib/supabase/user";
 import BreadcrumbNav from "@/components/sports/breadcrumb-nav";
-import { type AdminTabMeta, type ResolvedSportConfig, Role } from "@/config/config-resolver";
+import { type AdminTabMeta, Role } from "@/config/config-resolver";
 import { SETTINGS_ADMIN_TAB } from "@/config/admin-tab-metadata";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import AdminLayout from "@/components/sports/admin/admin-sidebar";
 import { getAdminTabComponent } from "@/config/admin-tab-registry";
 import { LoadingAdminContent } from "@/components/sports/loading-content";
 import { getAccessRequests } from "@/lib/get-data";
+import { parsePage } from "@/lib/pagination";
 
 function withSettingsTab(tabs: AdminTabMeta[]): AdminTabMeta[] {
   const nonSettingsTabs = tabs.filter((tab) => tab.id !== SETTINGS_ADMIN_TAB.id);
@@ -32,28 +33,25 @@ function resolveDefaultAdminTab(tabs: AdminTabMeta[], configuredDefaultTab?: str
 async function AdminShell({
   sport,
   userId,
-  requestedTab,
-  config,
+  tabs,
+  activeTab,
+  page,
 }: {
   sport: string;
   userId: string;
-  requestedTab?: string;
-  config: ResolvedSportConfig;
+  tabs: AdminTabMeta[];
+  activeTab: string;
+  page: number;
 }) {
-  const adminTabs = withSettingsTab(config.adminTabs ?? []);
-  const defaultTab = resolveDefaultAdminTab(adminTabs, config.defaultAdminTab);
-  const activeTab =
-    requestedTab && adminTabs.some((tab) => tab.id === requestedTab) ? requestedTab : defaultTab;
-
   const accessRequests = await getAccessRequests(sport);
   const pendingRequestCount = accessRequests.filter((r) => r.status === "pending").length;
 
   const TabComponent = getAdminTabComponent(activeTab);
 
   return (
-    <AdminLayout pendingRequestCount={pendingRequestCount} tabs={adminTabs} defaultTab={activeTab}>
+    <AdminLayout pendingRequestCount={pendingRequestCount} tabs={tabs} defaultTab={activeTab}>
       {TabComponent ? (
-        <TabComponent sport={sport} userId={userId} />
+        <TabComponent sport={sport} userId={userId} page={page} />
       ) : (
         <p className="text-sm text-muted-foreground py-4">Unknown tab.</p>
       )}
@@ -66,13 +64,13 @@ export default async function AdminPage({
   searchParams,
 }: {
   params: Promise<{ sport: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
   const { sport } = await params;
   const config = await getResolvedSportConfig(sport);
   if (!config) notFound();
 
-  const { tab } = await searchParams;
+  const { tab, page } = await searchParams;
   const supabase = await createClient();
   const user = await getUser();
 
@@ -81,6 +79,10 @@ export default async function AdminPage({
   const { role } = await getUserSportRole(supabase, user.id, sport);
   if (role < Role.admin) redirect(`/${sport}`);
 
+  const adminTabs = withSettingsTab(config.adminTabs ?? []);
+  const defaultTab = resolveDefaultAdminTab(adminTabs, config.defaultAdminTab);
+  const activeTab = tab && adminTabs.some((candidate) => candidate.id === tab) ? tab : defaultTab;
+
   return (
     <div className="max-w-6xl mx-auto mb-12 space-y-6">
       <BreadcrumbNav
@@ -88,16 +90,28 @@ export default async function AdminPage({
           { label: "NTCBC", href: "/" },
           { label: `${config.emoji} ${config.name}`, href: `/${sport}` },
         ]}
-        current="Admin"
+        current="Settings"
       />
 
-      <h1 className="text-3xl font-bold text-foreground">{config.name} Admin</h1>
+      <h1 className="text-3xl font-bold text-foreground">Settings</h1>
 
-      <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-        <NavigationBoundary fallback={<LoadingAdminContent />}>
-          <AdminShell sport={sport} userId={user.id} requestedTab={tab} config={config} />
-        </NavigationBoundary>
-      </div>
+      {/* The side panel needs only the config, so the placeholder shows the real
+          one (without the pending-request badge) around the loading tab. */}
+      <NavigationBoundary
+        fallback={
+          <AdminLayout pendingRequestCount={0} tabs={adminTabs} defaultTab={activeTab}>
+            <LoadingAdminContent tab={activeTab} />
+          </AdminLayout>
+        }
+      >
+        <AdminShell
+          sport={sport}
+          userId={user.id}
+          tabs={adminTabs}
+          activeTab={activeTab}
+          page={parsePage(page)}
+        />
+      </NavigationBoundary>
     </div>
   );
 }

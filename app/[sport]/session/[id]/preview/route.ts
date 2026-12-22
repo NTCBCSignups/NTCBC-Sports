@@ -1,6 +1,7 @@
 import { getResolvedTab, Role } from "@/config/config-resolver";
 import { getSession } from "@/lib/get-data";
 import { getSessionDetail } from "@/lib/get-session-detail";
+import { getSportOrganizers } from "@/lib/get-organizers";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { sessionSummary } from "@/lib/session-summary";
 import { isSignupOpen } from "@/lib/signup-capacity";
@@ -13,10 +14,11 @@ export async function GET(
 ) {
   const { sport, id } = await params;
   const user = await getUser();
-  const [config, session, role] = await Promise.all([
+  const [config, session, role, organizers] = await Promise.all([
     getResolvedSportConfig(sport),
     getSession(id),
     user ? getCachedUserSportRole(user.id, sport).then((r) => r.role) : Role.anon,
+    getSportOrganizers(sport),
   ]);
   const headers = { "Cache-Control": "private, no-store" };
   if (
@@ -31,7 +33,7 @@ export async function GET(
   if (!canSignup(tab, role)) return new Response(null, { status: 204, headers });
   const detail = await getSessionDetail(
     session,
-    sessionSummary(session, tab, `${config.emoji} ${config.name}`, config.organizers),
+    sessionSummary(session, tab, `${config.emoji} ${config.name}`, organizers),
     user?.id ?? null,
     role,
     tab,

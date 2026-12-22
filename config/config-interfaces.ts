@@ -97,7 +97,6 @@ export interface SportConfig {
     mapsLink?: string;
   };
   day: string;
-  organizers: string;
   waiverLink?: string;
   notes: string[];
   responseTable?: ResponseTableConfig;
@@ -130,7 +129,6 @@ export interface SportConfigPayload {
   homepageVisibility?: Role | "hidden";
   hideFromHome?: boolean;
   day?: string;
-  organizers?: string;
   location?: SportConfig["location"];
   waiverLink?: string;
   notes?: string[];

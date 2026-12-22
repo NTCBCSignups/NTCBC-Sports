@@ -17,12 +17,14 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ExternalLink, Pencil } from "lucide-react";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { DatePicker, DateTimePicker, TimePicker } from "@/components/shared/date-time-pickers";
+import { FormDialog } from "@/components/shared/form-dialog";
 import { FacilitatorSelect } from "./facilitator-select";
 import { createSession, updateSession } from "@/lib/actions/sessions";
 import { parseSessionInput, STALE_SESSION_EDIT } from "@/lib/actions/session-validation";
+import { isCompleteDateTime, joinDateTime } from "@/lib/date-time-input";
 import { getSessionPath } from "@/lib/session-route";
-import { useConfigurator } from "@/components/ui/configurator";
+import { useConfigurator } from "@/components/shared/configurator";
 import type { SportSession } from "@/lib/supabase/types";
 
 interface SessionTypeOption {
@@ -68,7 +70,12 @@ export interface SessionFormState {
   facilitator_id: string;
 }
 
-/** Convert an ISO datetime string to a datetime-local input value (YYYY-MM-DDTHH:mm). */
+/** A complete local "YYYY-MM-DDTHH:mm" as an ISO instant; "" if any part is missing. */
+function toIsoOrEmpty(localDateTime: string): string {
+  return isCompleteDateTime(localDateTime) ? new Date(localDateTime).toISOString() : "";
+}
+
+/** Convert an ISO datetime string to a local date-time value (YYYY-MM-DDTHH:mm). */
 function toDatetimeLocal(iso: string): string {
   const d = new Date(iso);
   const year = d.getFullYear();
@@ -81,13 +88,15 @@ function toDatetimeLocal(iso: string): string {
 
 function QuickFillButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
+    <Button
       type="button"
-      className="cursor-pointer text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+      variant="link"
+      size="xs"
+      className="h-auto p-0 font-normal text-muted-foreground underline underline-offset-2 hover:text-foreground"
       onClick={onClick}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -111,6 +120,27 @@ export function sessionToFormState(
     notes: session?.notes ?? "",
     facilitator_id: session?.facilitator_id ?? "",
   };
+}
+
+/** Sign-ups close when the session ends. Empty until both parts are known. */
+function defaultSignupClose({ date, time_end }: Pick<SessionFormState, "date" | "time_end">) {
+  return date && time_end ? joinDateTime(date, time_end.slice(0, 5)) : "";
+}
+
+/**
+ * Sign-ups close at the end of the session date: the "End of day" shortcut.
+ * Before a date is chosen this is the time alone, and the date joins it later.
+ */
+function endOfDayClose(date: string) {
+  return joinDateTime(date, "23:59");
+}
+
+/** Sign-ups open a week before they close. Empty while the close time is incomplete. */
+function defaultSignupOpen(signupClose: string) {
+  if (!isCompleteDateTime(signupClose)) return "";
+  const open = new Date(signupClose);
+  open.setDate(open.getDate() - 7);
+  return toDatetimeLocal(open.toISOString());
 }
 
 export default function SessionForm({
@@ -138,26 +168,38 @@ export default function SessionForm({
   const [createdSessionId, setCreatedSessionId] = useState<string | null>(null);
   const staleDraft = editBlockReason(session, draft.revision);
 
+  const setField = (field: keyof SessionFormState, value: string) =>
+    updateDraft((prev) => {
+      const next = { ...prev, [field]: value };
+      // A close set with "End of day" belongs to the session date, so it moves
+      // with it. This is also how it gets its date when the shortcut was used
+      // before one was chosen.
+      if (field === "date" && !isEdit && prev.signup_close === endOfDayClose(prev.date)) {
+        next.signup_close = endOfDayClose(next.date);
+      }
+      // Sign-ups default to closing when the session ends and opening a week
+      // before that. The time picker reports a value as soon as one part is
+      // chosen (hour first, then minute and AM/PM), so while creating a session
+      // these defaults keep following the date and end time until the admin
+      // sets them by hand. An existing session's times are never moved.
+      if ((field === "date" || field === "time_end") && next.date && next.time_end) {
+        const closeIsDefault =
+          !prev.signup_close || (!isEdit && prev.signup_close === defaultSignupClose(prev));
+        const openIsDefault =
+          !prev.signup_open ||
+          (!isEdit && prev.signup_open === defaultSignupOpen(prev.signup_close));
+        if (closeIsDefault) next.signup_close = defaultSignupClose(next);
+        if (openIsDefault) {
+          next.signup_open = defaultSignupOpen(next.signup_close) || prev.signup_open;
+        }
+      }
+      return next;
+    });
+
   const handleField =
     (field: keyof SessionFormState) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const value = e.target.value;
-      updateDraft((prev) => {
-        const next = { ...prev, [field]: value };
-        // Auto-fill signup times when date or time_end changes
-        if ((field === "date" || field === "time_end") && next.date && next.time_end) {
-          if (!prev.signup_close) {
-            next.signup_close = `${next.date}T${next.time_end}`;
-          }
-          if (!prev.signup_open && next.signup_close) {
-            const close = new Date(next.signup_close);
-            close.setDate(close.getDate() - 7);
-            next.signup_open = toDatetimeLocal(close.toISOString());
-          }
-        }
-        return next;
-      });
-    };
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setField(field, e.target.value);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -167,8 +209,10 @@ export default function SessionForm({
     setCreatedSessionId(null);
 
     // Client-side local-time check: signup close date must match session date.
-    // The raw datetime-local value has the true local date (before ISO conversion).
-    const closeLocalDate = draft.signup_close.slice(0, 10);
+    // The raw local value has the true local date (before ISO conversion).
+    const closeLocalDate = isCompleteDateTime(draft.signup_close)
+      ? draft.signup_close.slice(0, 10)
+      : "";
     if (closeLocalDate && draft.date && closeLocalDate > draft.date) {
       setError("Sign-up close time must be on the session date (by 11:59 PM)");
       setPending(false);
@@ -185,8 +229,9 @@ export default function SessionForm({
       location_address: draft.location_address,
       location_maps_link: draft.location_maps_link,
       player_cap: draft.player_cap ? parseInt(draft.player_cap) : null,
-      signup_open: new Date(draft.signup_open).toISOString(),
-      signup_close: new Date(draft.signup_close).toISOString(),
+      // A half-filled date-time is sent as empty so validation names the field.
+      signup_open: toIsoOrEmpty(draft.signup_open),
+      signup_close: toIsoOrEmpty(draft.signup_close),
       notes: draft.notes,
       facilitator_id: draft.facilitator_id || null,
     };
@@ -279,13 +324,11 @@ export default function SessionForm({
 
         <div className="space-y-2">
           <Label htmlFor="date">Date</Label>
-          <Input
+          <DatePicker
             id="date"
-            name="date"
-            type="date"
-            required
+            label="Date"
             value={draft.date}
-            onChange={handleField("date")}
+            onChange={(value) => setField("date", value)}
           />
         </div>
 
@@ -306,25 +349,21 @@ export default function SessionForm({
 
         <div className="space-y-2">
           <Label htmlFor="time_start">Start Time</Label>
-          <Input
+          <TimePicker
             id="time_start"
-            name="time_start"
-            type="time"
-            required
+            label="Start time"
             value={draft.time_start}
-            onChange={handleField("time_start")}
+            onChange={(value) => setField("time_start", value)}
           />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="time_end">End Time</Label>
-          <Input
+          <TimePicker
             id="time_end"
-            name="time_end"
-            type="time"
-            required
+            label="End time"
             value={draft.time_end}
-            onChange={handleField("time_end")}
+            onChange={(value) => setField("time_end", value)}
           />
         </div>
 
@@ -365,28 +404,28 @@ export default function SessionForm({
             onChange={handleField("location_maps_link")}
           />
           {draft.location_maps_link && /^https?:\/\/.+/.test(draft.location_maps_link) && (
-            <a
-              href={draft.location_maps_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+            <Button
+              asChild
+              variant="link"
+              size="xs"
+              className="h-auto p-0 font-normal text-muted-foreground"
             >
-              <ExternalLink className="h-3 w-3" />
-              Open in Maps
-            </a>
+              <a href={draft.location_maps_link} target="_blank" rel="noopener noreferrer">
+                <ExternalLink />
+                Open in Maps
+              </a>
+            </Button>
           )}
         </div>
 
         <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2 min-w-0 [&>*]:min-w-0">
           <div className="space-y-2">
             <Label htmlFor="signup_open">Sign-ups Open</Label>
-            <Input
+            <DateTimePicker
               id="signup_open"
-              name="signup_open"
-              type="datetime-local"
-              required
+              label="Sign-ups open"
               value={draft.signup_open}
-              onChange={handleField("signup_open")}
+              onChange={(value) => setField("signup_open", value)}
             />
           </div>
 
@@ -395,20 +434,16 @@ export default function SessionForm({
               <Label htmlFor="signup_close">Sign-ups Close</Label>
               <QuickFillButton
                 label="End of day"
-                onClick={() => {
-                  if (draft.date) {
-                    updateDraft((prev) => ({ ...prev, signup_close: `${prev.date}T23:59` }));
-                  }
-                }}
+                onClick={() =>
+                  updateDraft((prev) => ({ ...prev, signup_close: endOfDayClose(prev.date) }))
+                }
               />
             </div>
-            <Input
+            <DateTimePicker
               id="signup_close"
-              name="signup_close"
-              type="datetime-local"
-              required
+              label="Sign-ups close"
               value={draft.signup_close}
-              onChange={handleField("signup_close")}
+              onChange={(value) => setField("signup_close", value)}
             />
           </div>
         </div>

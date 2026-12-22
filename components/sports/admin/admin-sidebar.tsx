@@ -2,8 +2,11 @@
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useOptimistic, useTransition, type ReactNode } from "react";
+import { pill } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { type LucideIcon } from "lucide-react";
 import type { AdminTabMeta } from "@/config/config-resolver";
 import { LoadingAdminContent } from "@/components/sports/loading-content";
@@ -53,6 +56,8 @@ export default function AdminLayout({
 
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
+    // The page number belongs to the list being left; a new tab starts at page one.
+    params.delete("page");
     const url = `${pathname}?${params.toString()}`;
     window.history.replaceState(null, "", url);
     startTransition(() => {
@@ -62,56 +67,63 @@ export default function AdminLayout({
   };
 
   return (
-    <>
-      {/* Desktop sidebar — sticky, themed panel with grouped menu items */}
-      <nav
-        className="hidden md:flex flex-col gap-1 w-56 shrink-0 sticky top-6 self-start"
-        role="navigation"
-        aria-label="Admin navigation"
-      >
-        <div className="rounded-xl border bg-card/50 p-2 space-y-1">
-          {allTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => navigate(tab.id)}
-              className={cn(
-                "flex items-center gap-2.5 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left",
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              <tab.icon className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{tab.label}</span>
-              {tab.id === badgeTabId && pendingRequestCount > 0 && (
-                <Badge
-                  variant={activeTab === tab.id ? "secondary" : "destructive"}
-                  className="h-5 min-w-5 flex items-center justify-center px-1.5 text-xs"
-                >
-                  {pendingRequestCount}
-                </Badge>
-              )}
-            </button>
-          ))}
-        </div>
-      </nav>
+    <div className="flex w-full flex-col gap-6 md:flex-row md:gap-8">
+      {/*
+        Desktop: a panel of buttons that stays in view while the tab scrolls.
+        Not the shadcn `Sidebar`: its provider is built for a collapsible app
+        shell, so it takes over Ctrl/Cmd+B and writes a cookie even when the
+        sidebar cannot collapse.
+      */}
+      <Card className="sticky top-6 hidden w-56 shrink-0 gap-0 self-start rounded-xl p-2 shadow-none md:block">
+        <nav aria-label="Admin navigation">
+          <ul className="flex flex-col gap-1">
+            {allTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <li key={tab.id}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => navigate(tab.id)}
+                    className={cn(
+                      "w-full justify-start gap-2 px-2 font-normal",
+                      active && "bg-accent font-medium text-accent-foreground",
+                    )}
+                  >
+                    <tab.icon />
+                    <span className="flex-1 truncate text-left">{tab.label}</span>
+                    {tab.id === badgeTabId && pendingRequestCount > 0 && (
+                      <Badge variant="destructive" className="h-5 min-w-5 px-1.5 tabular-nums">
+                        <span className="sr-only">Pending requests: </span>
+                        {pendingRequestCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </Card>
 
-      {/* Mobile horizontal tabs — 44px touch targets per Apple HIG / WCAG 2.5.5 */}
+      {/* Mobile horizontal tabs: the same pills as the schedule's session filter */}
       <div className="md:hidden relative">
         <nav
-          className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="navigation"
+          className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Admin navigation"
         >
           {allTabs.map((tab) => (
-            <button
+            <Button
               key={tab.id}
+              variant={activeTab === tab.id ? "default" : "ghost"}
+              aria-current={activeTab === tab.id ? "page" : undefined}
               onClick={() => navigate(tab.id)}
               className={cn(
-                "flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors min-h-[44px]",
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground bg-muted hover:bg-accent",
+                // The schedule's pill look, with an icon.
+                pill.base,
+                "gap-1.5 has-[>svg]:px-5",
+                activeTab === tab.id ? pill.selected : pill.unselected,
               )}
             >
               <tab.icon className="h-4 w-4 shrink-0" />
@@ -124,18 +136,18 @@ export default function AdminLayout({
                   {pendingRequestCount}
                 </Badge>
               )}
-            </button>
+            </Button>
           ))}
         </nav>
         {/* Scroll fade hint */}
         <div className="pointer-events-none absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-background to-transparent" />
       </div>
 
-      {/* Content area — show loading instantly on tab switch */}
+      {/* Content area: on a tab switch, show the placeholder for the tab being opened */}
       <div className="flex-1 min-w-0">
-        {isPending && <LoadingAdminContent />}
+        {isPending && <LoadingAdminContent tab={activeTab} />}
         {!isPending && children}
       </div>
-    </>
+    </div>
   );
 }

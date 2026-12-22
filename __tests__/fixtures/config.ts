@@ -39,7 +39,6 @@ export const BASE_CONFIG: SportConfig = {
   name: "Volleyball",
   type: "volleyball",
   day: "Saturdays",
-  organizers: "John",
   location: { name: "Gym", address: "123 St" },
   notes: ["Bring shoes"],
   tabs: [TAB_A, TAB_B],
@@ -53,7 +52,6 @@ export const VALID_DB_ROW: SportConfigDbRow = {
   description: null,
   config: {
     day: "Saturdays",
-    organizers: "John",
     location: { name: "Gym", address: "123 St" },
     notes: ["Bring shoes"],
     tabs: [TAB_A],

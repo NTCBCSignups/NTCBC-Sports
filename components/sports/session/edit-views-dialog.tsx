@@ -3,12 +3,14 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, useTransition } from "react";
 import type { Ref } from "react";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { useConfigurator, type CaptureHandle } from "@/components/ui/configurator";
+import { FormDialog } from "@/components/shared/form-dialog";
+import { useConfigurator, type CaptureHandle } from "@/components/shared/configurator";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { DraggableList } from "@/components/ui/draggable-list";
-import { Pencil, Trash2, Plus, Loader2, Lightbulb } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { DraggableList } from "@/components/shared/draggable-list";
+import { Pencil, Trash2, Plus, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   getSessionView,
@@ -330,12 +332,10 @@ function EditViewsDialogContent({
               const isDefault = index === instances.findIndex((v) => v.enabled !== false);
               return (
                 <>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={`Toggle ${instance.label}`}
                     checked={isEnabled}
-                    onChange={(e) => handleToggle(instance.id, e.target.checked)}
-                    className="h-4 w-4 rounded border-input shrink-0"
+                    onCheckedChange={(checked) => handleToggle(instance.id, checked === true)}
                   />
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -343,13 +343,15 @@ function EditViewsDialogContent({
                         <span className="text-sm font-medium truncate">{instance.label}</span>
                       ) : (
                         <div className="relative flex items-center min-w-0 flex-1">
-                          <input
+                          <Input
                             type="text"
+                            aria-label="View name"
                             value={instance.label}
                             onChange={(e) => handleRename(instance.id, e.target.value)}
                             onFocus={() => setEditingId(instance.id)}
                             onBlur={() => setEditingId(null)}
-                            className="text-base md:text-sm font-medium truncate bg-transparent outline-none border-b border-dashed border-muted-foreground/30 focus:border-solid focus:border-ring focus:ring-0 rounded-none px-1 -ml-1 w-full"
+                            // Inline rename: Input chrome reduced to a dashed underline.
+                            className="-ml-1 h-auto truncate rounded-none border-0 border-b border-dashed border-muted-foreground/30 bg-transparent px-1 py-0 font-medium shadow-none focus-visible:border-solid focus-visible:border-ring focus-visible:ring-0 dark:bg-transparent"
                           />
                         </div>
                       )}
@@ -422,13 +424,14 @@ function EditViewsDialogContent({
           {allTypes
             .filter((t) => t.id !== DEFAULT_VIEW_TYPE)
             .map((type) => (
-              <button
+              <Button
                 key={type.id}
+                variant="outline"
                 onClick={() => handlePickType(type.id)}
-                className="w-full flex items-center rounded-md border px-4 py-3 text-left hover:bg-muted transition-colors"
+                className="h-auto w-full justify-start px-4 py-3 text-left"
               >
-                <span className="text-sm font-medium">{type.label}</span>
-              </button>
+                {type.label}
+              </Button>
             ))}
         </div>
       )}
@@ -468,7 +471,7 @@ function EditViewsDialogContent({
           if (!instance || !activeEntry) {
             return (
               <div className="flex items-center gap-3 py-8 justify-center">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <Spinner aria-hidden="true" className="text-muted-foreground" />
                 <span className="text-sm text-muted-foreground">Loading...</span>
               </div>
             );

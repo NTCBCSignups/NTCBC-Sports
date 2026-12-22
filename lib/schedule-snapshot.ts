@@ -86,11 +86,11 @@ export function scheduleFilters(
   return { filters, active };
 }
 
-export function scheduleMetadata(config: ResolvedSportConfig, role: Role) {
+export function scheduleMetadata(config: ResolvedSportConfig, role: Role, organizers?: string) {
   return metadata.parse({
     sportLabel: `${config.emoji} ${config.name}`,
     description: config.description,
-    organizers: config.organizers,
+    organizers,
     notes: config.notes,
     waiverLink: config.waiverLink,
     tabs: config.tabs,

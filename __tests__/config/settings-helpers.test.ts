@@ -41,7 +41,6 @@ const CONFIG: ResolvedSportConfig = {
   type: "sport",
   location: { name: "Gym", address: "123 Main St", mapsLink: "https://maps.example.com" },
   day: "Tuesday",
-  organizers: "Alice, Bob",
   notes: ["Bring shoes", "No food"],
   tabs: [TAB],
   adminTabs: [ADMIN_TAB],

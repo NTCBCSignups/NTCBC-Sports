@@ -1,6 +1,6 @@
 "use client";
 
-import { useImperativeHandle, useState, useCallback, useRef, useEffect } from "react";
+import { useImperativeHandle, useState, useCallback, useRef, useEffect, useId } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -9,9 +9,11 @@ import { Extension, InputRule } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { GripVertical, Plus, Eye, EyeOff, MoreVertical, Sparkles } from "lucide-react";
-import { DraggableList, type DragHandleProps } from "@/components/ui/draggable-list";
+import { DraggableList, type DragHandleProps } from "@/components/shared/draggable-list";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -558,6 +560,7 @@ function getDirectText(el: HTMLElement): string {
 export default function DevotionalEditor({ viewData, ref }: SessionViewEditorProps) {
   const initialData = (viewData as DevotionalViewData | null) ?? createTemplateDevotionalData();
   const [data, setData] = useState<DevotionalViewData>(initialData);
+  const titleId = useId();
 
   useImperativeHandle(ref, () => ({
     getCurrentData: () => data,
@@ -655,8 +658,9 @@ export default function DevotionalEditor({ viewData, ref }: SessionViewEditorPro
 
       {/* Title */}
       <div className="space-y-1.5">
-        <label className="text-sm font-medium">Title</label>
+        <Label htmlFor={titleId}>Title</Label>
         <Input
+          id={titleId}
           placeholder="e.g., Spiritual Worship"
           value={data.title}
           onChange={(e) => setData((d) => ({ ...d, title: e.target.value }))}
@@ -665,9 +669,11 @@ export default function DevotionalEditor({ viewData, ref }: SessionViewEditorPro
 
       {/* Sections */}
       {data.sections.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-8 border rounded-lg border-dashed overflow-hidden">
-          <p className="text-sm text-muted-foreground">No sections yet</p>
-          <div className="flex flex-wrap justify-center gap-2 px-4">
+        <Empty className="gap-3 overflow-hidden border px-4 py-8 md:px-4 md:py-8">
+          <EmptyHeader>
+            <EmptyDescription>No sections yet</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent className="flex-row flex-wrap justify-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -679,8 +685,8 @@ export default function DevotionalEditor({ viewData, ref }: SessionViewEditorPro
               Start from template
             </Button>
             <AddSectionPicker onAdd={addSection} />
-          </div>
-        </div>
+          </EmptyContent>
+        </Empty>
       ) : (
         <DraggableList
           naked

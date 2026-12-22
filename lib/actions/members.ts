@@ -32,7 +32,7 @@ async function wouldOrphanAdmins(
 }
 
 function revalidateSport(sport: string) {
-  revalidatePath(`/${sport}/admin`);
+  revalidatePath(`/${sport}/settings`);
   revalidatePath(`/${sport}`);
 }
 
