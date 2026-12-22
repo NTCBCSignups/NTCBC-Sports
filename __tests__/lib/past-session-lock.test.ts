@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/user", () => ({
   getUser: async () => ({ id: "user-1" }),
   getUserSportRole: async () => ({ role: 1 }),
-  requireSportAdmin: async () => ({ success: false, error: "Not authorized" }),
+  requireSessionAdminOrFacilitator: async () => ({ success: false, error: "Not authorized" }),
 }));
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),

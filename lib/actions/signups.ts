@@ -14,7 +14,8 @@ import { getResolvedTab } from "@/config/config-resolver";
 import { canSignup } from "@/lib/tab-access";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { getSessionPath } from "@/lib/session-route";
-import { getUserSportRole, getUser, requireSportAdmin } from "@/lib/supabase/user";
+import { getUserSportRole, getUser, requireSessionAdminOrFacilitator } from "@/lib/supabase/user";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface SignupPlacement {
   status: "confirmed" | "waitlisted";
@@ -253,6 +254,11 @@ export async function declineSession(sessionId: string): Promise<CancelSignupRes
   return { success: true };
 }
 
+/**
+ * Moves someone else's signup between confirmed, waitlisted and cancelled. For
+ * the people who run the session: a sport admin, or the session's facilitator.
+ * Unlike a participant's own changes, this still works after the session date.
+ */
 export async function adminUpdateSignupStatus(
   sport: string,
   signupId: string,
@@ -260,7 +266,7 @@ export async function adminUpdateSignupStatus(
   sessionId: string,
 ): Promise<AdminSignupActionResult> {
   const supabase = await createClient();
-  const result = await requireSportAdmin(supabase, sport);
+  const result = await requireSessionAdminOrFacilitator(supabase, sport, sessionId);
   if (!result.success) return { error: result.error };
 
   const { data: before, error: beforeError } = await supabase
@@ -273,12 +279,26 @@ export async function adminUpdateSignupStatus(
     return { error: beforeError?.message ?? "Signup not found" };
   }
 
-  const { error } = await supabase.from("signups").update({ status }).eq("id", signupId);
+  // The row policies let a sport admin change any signup in the sport, so an
+  // admin writes as themselves. They do not cover a facilitator, whose right
+  // is to their own session only: check the signup belongs to it, then write
+  // with the service role.
+  let writer: SupabaseClient = supabase;
+  if (!result.isAdmin) {
+    if (before.session_id !== sessionId) return { error: "Not authorized" };
+    try {
+      writer = createAdminClient();
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Could not update the signup" };
+    }
+  }
+
+  const { error } = await writer.from("signups").update({ status }).eq("id", signupId);
 
   if (error) return { error: error.message };
 
   if (before.status === "confirmed" && status === "cancelled") {
-    const { error: promoError } = await promoteOneFromWaitlist(supabase, before.session_id);
+    const { error: promoError } = await promoteOneFromWaitlist(writer, before.session_id);
     if (promoError) return { error: promoError };
   }
 
