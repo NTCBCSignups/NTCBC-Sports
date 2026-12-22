@@ -30,7 +30,7 @@ Every control comes from `components/ui`. Do not hand-roll a `<button>`,
 | Multi-select filter          | `DropdownMenu` with `DropdownMenuCheckboxItem`                   |
 | Date, time, date and time    | `DatePicker`, `TimePicker`, `DateTimePicker` (shared)            |
 | Hint on an icon-only button  | `Hint` (shared), plus an `aria-label`; not the `title` attribute |
-| Side navigation              | A `nav` of ghost `Button`s in a `Card` (see the settings panel)  |
+| Navigation between pages     | A `nav` of `Button`s, not `ToggleGroup` (see the settings panel) |
 | Card-like box                | `Card`, not a `div` with border and background classes           |
 | Paged list                   | `ListPagination` (below)                                         |
 | Status pill                  | `Badge`, or the app's `StatusBadge` for signups                  |
@@ -87,7 +87,9 @@ Any list that can grow without bound is paged. Use `ListPagination` from
   in `lib/get-data.ts`.
 - Client-paged lists (already in memory) use `usePagination` from
   `hooks/use-pagination.ts`, which holds the page, clamps it and slices the
-  rows. Call its `setPage(1)` where a search, filter or sort changes.
+  rows. Call its `setPage(1)` where a search, filter or sort changes. Do not
+  reset on the identity of the data: a background refresh hands over new
+  arrays with the same contents, and would throw the reader back to page one.
 - Add new page sizes to `PAGE_SIZE` instead of inlining a number.
 
 ## Domain rules
@@ -96,8 +98,10 @@ Any list that can grow without bound is paged. Use `ListPagination` from
   `lib/timezone.ts` is the only definition of "past" (the session date is
   before today in the sport timezone). Signup, cancel and decline actions
   refuse past sessions; sport admins and the session facilitator can still
-  correct records. This is enforced in the server actions, not yet in the
-  database.
+  correct records. The server actions enforce it, and so do the `signups` row
+  policies (`session_is_past` in the database is the same definition). The
+  policies do not know facilitators, so the facilitator's correction is a
+  server action that checks the session and then writes with the service role.
 - **Organizers are the sport's admins.** `getSportOrganizers` in
   `lib/get-organizers.ts` lists the people with an explicit `admin` row in
   `sport_roles` for that sport. Global admins are not included unless they also
@@ -146,8 +150,10 @@ change is a file in `supabase/migrations/`, applied with
 is production, so ask before pushing a migration.
 
 A query that can return more than 1,000 rows must be read with `fetchAllRows`
-from `lib/supabase/fetch-all-rows.ts`. PostgREST stops at 1,000 rows without
-saying so, and the helper throws rather than return part of a result.
+from `lib/supabase/fetch-all-rows.ts`, and must ask for an exact count
+(`select(columns, { count: "exact" })`). PostgREST stops at its row limit
+without saying so; the helper reads until it has the counted number of rows and
+throws rather than return part of a result.
 
 ## Code conventions
 

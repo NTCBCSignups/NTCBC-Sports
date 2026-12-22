@@ -8,6 +8,7 @@ import EditViewsDialog, {
   type EditViewsDialogHandle,
 } from "@/components/sports/session/edit-views-dialog";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/shared/hint";
 import { BookOpen, Link as LinkIcon, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -151,15 +152,17 @@ export default function SessionViewSection({
             </h2>
           )}
           {activeInstance && isSessionAdmin && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 text-muted-foreground hover:text-foreground"
-              onClick={() => copyViewLink(activeInstance)}
-              title="Copy link to this view"
-            >
-              <LinkIcon className="h-3.5 w-3.5" />
-            </Button>
+            <Hint label="Copy link to this view">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                onClick={() => copyViewLink(activeInstance)}
+                aria-label="Copy link to this view"
+              >
+                <LinkIcon className="h-3.5 w-3.5" />
+              </Button>
+            </Hint>
           )}
         </div>
         {adminButtons}

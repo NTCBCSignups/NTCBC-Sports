@@ -65,7 +65,7 @@ function SettingsCard({
   return (
     <Collapsible asChild>
       <Card>
-        <CollapsibleTrigger className="flex w-full items-center gap-3 text-left cursor-pointer group [&[data-state=closed]>div>svg.collapse-icon]:rotate-0">
+        <CollapsibleTrigger className="flex w-full items-center gap-3 text-left group [&[data-state=closed]>div>svg.collapse-icon]:rotate-0">
           <CardHeader className="flex-1">
             <CardTitle className="text-base">{title}</CardTitle>
             <CardDescription>{description}</CardDescription>

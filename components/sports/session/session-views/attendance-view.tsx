@@ -2,6 +2,7 @@
 
 import { useImperativeHandle, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/shared/hint";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import SessionSignupsTable from "@/components/sports/session/session-signups-table";
@@ -49,28 +50,32 @@ export default function AttendanceView({
       ? (signup: SignupRow) => (
           <>
             {signup.status === "confirmed" && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-5 w-5"
-                onClick={() => handleStatusChange(signup, "waitlisted")}
-                disabled={pending === signup.id}
-                title="Move to waitlist"
-              >
-                <ArrowDown className="h-3 w-3" />
-              </Button>
+              <Hint label="Move to waitlist">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-5 w-5"
+                  onClick={() => handleStatusChange(signup, "waitlisted")}
+                  disabled={pending === signup.id}
+                  aria-label={`Move ${displayName(signup.profiles)} to the waitlist`}
+                >
+                  <ArrowDown className="h-3 w-3" />
+                </Button>
+              </Hint>
             )}
             {signup.status === "waitlisted" && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-5 w-5"
-                onClick={() => handleStatusChange(signup, "confirmed")}
-                disabled={pending === signup.id}
-                title="Promote to confirmed"
-              >
-                <ArrowUp className="h-3 w-3" />
-              </Button>
+              <Hint label="Promote to confirmed">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-5 w-5"
+                  onClick={() => handleStatusChange(signup, "confirmed")}
+                  disabled={pending === signup.id}
+                  aria-label={`Promote ${displayName(signup.profiles)} to confirmed`}
+                >
+                  <ArrowUp className="h-3 w-3" />
+                </Button>
+              </Hint>
             )}
           </>
         )

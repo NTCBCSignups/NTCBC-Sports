@@ -25,7 +25,7 @@ export function CollapsibleSection({
       defaultOpen={defaultOpen}
       className={cn("rounded-lg border bg-card overflow-hidden", className)}
     >
-      <CollapsibleTrigger className="flex w-full items-center justify-between p-6 pb-0 group cursor-pointer data-[state=closed]:pb-6">
+      <CollapsibleTrigger className="flex w-full items-center justify-between p-6 pb-0 group data-[state=closed]:pb-6">
         <div className="space-y-1 text-left">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
