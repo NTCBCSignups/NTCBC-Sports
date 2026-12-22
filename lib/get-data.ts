@@ -107,18 +107,19 @@ export interface PastSessionEntry {
  *
  * @param columns - Columns to select. Must inner-join `signups`.
  * @param sport - Limit to one sport, or `null` for every sport.
- * @param countOnly - Ask for the number of matches instead of the rows.
+ * @param count - `"only"` asks for the number of matches instead of the rows,
+ *   `"with-rows"` for both.
  */
 function userPastSessions(
   supabase: SupabaseClient,
   columns: string,
   userId: string,
   sport: string | null,
-  countOnly = false,
+  count?: "only" | "with-rows",
 ) {
   const query = supabase
     .from("sessions")
-    .select(columns, countOnly ? { count: "exact", head: true } : undefined)
+    .select(columns, count && { count: "exact", head: count === "only" })
     .lt("date", getTodayInSportTimezone())
     .eq("signups.user_id", userId)
     .in("signups.status", ["confirmed", "waitlisted"]);
@@ -150,7 +151,7 @@ export async function getUserPastSessions(
       "id, signups!inner(user_id)",
       userId,
       sport,
-      true,
+      "only",
     );
     if (error) throw new Error("Could not count past sessions", { cause: error });
     total = count ?? 0;
@@ -193,7 +194,7 @@ export async function getUserPastSessions(
 export async function getUserPastSessionCounts(userId: string): Promise<Map<string, number>> {
   const supabase = await createClient();
   const sessions = await fetchAllRows("Could not count past sessions", (from, to) =>
-    userPastSessions(supabase, "sport, signups!inner(user_id)", userId, null)
+    userPastSessions(supabase, "sport, signups!inner(user_id)", userId, null, "with-rows")
       .order("id", { ascending: true })
       .range(from, to)
       .returns<{ sport: string }[]>(),
@@ -213,7 +214,9 @@ export async function getSignupsForSessions(sessionIds: string[]) {
   const signups = await fetchAllRows("Could not load session signups", (from, to) =>
     supabase
       .from("signups")
-      .select("*, profiles(id, email, full_name, avatar_url, role, created_at, updated_at)")
+      .select("*, profiles(id, email, full_name, avatar_url, role, created_at, updated_at)", {
+        count: "exact",
+      })
       .in("session_id", sessionIds)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })

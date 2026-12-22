@@ -72,6 +72,7 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
       .from("signups")
       .select(
         "id, user_id, session_id, status, sessions!inner(sport, date, session_type, status), profiles(full_name, email)",
+        { count: "exact" },
       )
       .eq("sessions.sport", sport)
       .eq("sessions.status", "active")
@@ -84,7 +85,7 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
   const sessionsPage = (from: number, to: number) =>
     supabase
       .from("sessions")
-      .select("id, date, time_start, session_type, player_cap")
+      .select("id, date, time_start, session_type, player_cap", { count: "exact" })
       .eq("sport", sport)
       .eq("status", "active")
       .lte("date", today)
@@ -95,7 +96,9 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
   const rolesPage = (from: number, to: number) =>
     supabase
       .from("sport_roles")
-      .select("user_id, profiles!sport_roles_user_id_fkey(id, full_name, email)")
+      .select("user_id, profiles!sport_roles_user_id_fkey(id, full_name, email)", {
+        count: "exact",
+      })
       .eq("sport", sport)
       .order("user_id", { ascending: true })
       .range(from, to);
@@ -103,7 +106,9 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
   const calendarPage = (from: number, to: number) => {
     let query = supabase
       .from("calendar_tracking")
-      .select("user_id, mode, created_at, last_used_at, profiles!inner(full_name, email)")
+      .select("user_id, mode, created_at, last_used_at, profiles!inner(full_name, email)", {
+        count: "exact",
+      })
       .eq("sport", sport);
     if (userId) query = query.eq("user_id", userId);
     return query

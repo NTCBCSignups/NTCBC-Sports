@@ -22,40 +22,73 @@ function batchOf<T>(total: number, from: number, to: number, row: (index: number
 }
 
 describe("fetchAllRows", () => {
+  /** A table of `total` numbered rows behind a server that returns at most `limit` per request. */
+  const table = (total: number, limit = ROW_BATCH_SIZE) =>
+    vi.fn(async (from: number, to: number) => ({
+      data: batchOf(total, from, Math.min(to, from + limit - 1), (i) => i),
+      error: null,
+      count: total,
+    }));
+
   it("walks a result that is larger than one batch", async () => {
-    const ranges: [number, number][] = [];
-    const rows = await fetchAllRows("Could not load rows", async (from, to) => {
-      ranges.push([from, to]);
-      return { data: batchOf(2500, from, to, (i) => i), error: null };
-    });
+    const fetchBatch = table(2500);
+    const rows = await fetchAllRows("Could not load rows", fetchBatch);
     expect(rows).toHaveLength(2500);
     expect(rows[0]).toBe(0);
     expect(rows[2499]).toBe(2499);
-    expect(ranges).toEqual([
+    expect(fetchBatch.mock.calls).toEqual([
       [0, 999],
       [1000, 1999],
       [2000, 2999],
     ]);
   });
 
-  it("asks once more when the last batch was exactly full", async () => {
-    const fetchBatch = vi.fn(async (from: number, to: number) => ({
-      data: batchOf(2 * ROW_BATCH_SIZE, from, to, (i) => i),
-      error: null,
-    }));
+  it("stops at the counted total, without asking for a batch past the end", async () => {
+    const fetchBatch = table(2 * ROW_BATCH_SIZE);
     await expect(fetchAllRows("Could not load rows", fetchBatch)).resolves.toHaveLength(2000);
-    expect(fetchBatch).toHaveBeenCalledTimes(3);
+    expect(fetchBatch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads everything when the server's row limit is below the batch size", async () => {
+    const fetchBatch = table(1800, 500);
+    const rows = await fetchAllRows("Could not load rows", fetchBatch);
+    expect(rows).toEqual(Array.from({ length: 1800 }, (_, i) => i));
+    expect(fetchBatch.mock.calls.map(([from]) => from)).toEqual([0, 500, 1000, 1500]);
+  });
+
+  it("makes one request for an empty result", async () => {
+    const fetchBatch = table(0);
+    await expect(fetchAllRows("Could not load rows", fetchBatch)).resolves.toEqual([]);
+    expect(fetchBatch).toHaveBeenCalledTimes(1);
   });
 
   it("throws on a failed later batch instead of returning the rows it already has", async () => {
     const cause = { message: "connection reset" };
     const read = fetchAllRows("Could not load rows", async (from, to) =>
       from === 0
-        ? { data: batchOf(2500, from, to, (i) => i), error: null }
-        : { data: null, error: cause },
+        ? { data: batchOf(2500, from, to, (i) => i), error: null, count: 2500 }
+        : { data: null, error: cause, count: null },
     );
     await expect(read).rejects.toThrow("Could not load rows");
     await expect(read).rejects.toMatchObject({ cause });
+  });
+
+  it("refuses a query that did not ask for a count, since it cannot tell when it is done", async () => {
+    const read = fetchAllRows("Could not load rows", async () => ({
+      data: [1, 2, 3],
+      error: null,
+      count: null,
+    }));
+    await expect(read).rejects.toThrow("Could not load rows");
+  });
+
+  it("throws when the batches run out before the counted total", async () => {
+    const read = fetchAllRows("Could not load rows", async (from) => ({
+      data: from === 0 ? [1, 2, 3] : [],
+      error: null,
+      count: 10,
+    }));
+    await expect(read).rejects.toThrow("Could not load rows");
   });
 });
 
@@ -85,6 +118,16 @@ describe("loaders that read in batches", () => {
       .map(([input, init]) => ({ url: new URL(String(input)), init }))
       .filter(({ url }) => url.pathname === `/rest/v1/${table}`);
   const failure = () => Response.json({ message: "boom" }, { status: 500 });
+  /** One batch as PostgREST answers a counted request: the rows, and the total in `Content-Range`. */
+  const counted = <T>(rows: T[], total = rows.length, offset = 0) =>
+    Response.json(rows, {
+      headers: {
+        "content-range": `${rows.length ? `${offset}-${offset + rows.length - 1}` : "*"}/${total}`,
+      },
+    });
+  /** The batch starting at `offset` of a table of `total` rows. */
+  const batchAt = <T>(total: number, offset: number, row: (index: number) => T) =>
+    counted(batchOf(total, offset, offset + ROW_BATCH_SIZE - 1, row), total, offset);
 
   describe("getSignupsForSessions", () => {
     const signup = (i: number) => ({
@@ -94,8 +137,7 @@ describe("loaders that read in batches", () => {
     });
 
     it("returns every signup when a page of sessions holds more than one batch", async () => {
-      tables.signups = (offset) =>
-        Response.json(batchOf(1500, offset, offset + ROW_BATCH_SIZE - 1, signup));
+      tables.signups = (offset) => batchAt(1500, offset, signup);
       const grouped = await getSignupsForSessions(["even", "odd"]);
       expect(grouped.get("even")).toHaveLength(750);
       expect(grouped.get("odd")).toHaveLength(750);
@@ -105,8 +147,7 @@ describe("loaders that read in batches", () => {
     });
 
     it("fails when the second batch fails, rather than returning the first", async () => {
-      tables.signups = (offset) =>
-        offset === 0 ? Response.json(batchOf(1500, 0, ROW_BATCH_SIZE - 1, signup)) : failure();
+      tables.signups = (offset) => (offset === 0 ? batchAt(1500, 0, signup) : failure());
       await expect(getSignupsForSessions(["even", "odd"])).rejects.toThrow(
         "Could not load session signups",
       );
@@ -127,17 +168,15 @@ describe("loaders that read in batches", () => {
     });
 
     beforeEach(() => {
-      tables.sessions = () => Response.json([]);
-      tables.signups = () => Response.json([]);
-      tables.sport_roles = () => Response.json([]);
-      tables.calendar_tracking = () => Response.json([]);
+      tables.sessions = () => counted([]);
+      tables.signups = () => counted([]);
+      tables.sport_roles = () => counted([]);
+      tables.calendar_tracking = () => counted([]);
     });
 
     it("reads members and calendar usage past the first batch", async () => {
-      tables.sport_roles = (offset) =>
-        Response.json(batchOf(1200, offset, offset + ROW_BATCH_SIZE - 1, member));
-      tables.calendar_tracking = (offset) =>
-        Response.json(batchOf(1100, offset, offset + ROW_BATCH_SIZE - 1, calendar));
+      tables.sport_roles = (offset) => batchAt(1200, offset, member);
+      tables.calendar_tracking = (offset) => batchAt(1100, offset, calendar);
       const data = await getStatsData("basketball");
       expect(data.users).toHaveLength(1200);
       expect(data.calendarUsage).toHaveLength(1100);
@@ -159,7 +198,7 @@ describe("loaders that read in batches", () => {
 
     it("fails when a later batch of calendar usage fails", async () => {
       tables.calendar_tracking = (offset) =>
-        offset === 0 ? Response.json(batchOf(1100, 0, ROW_BATCH_SIZE - 1, calendar)) : failure();
+        offset === 0 ? batchAt(1100, 0, calendar) : failure();
       await expect(getStatsData("basketball")).rejects.toThrow(
         "Could not load calendar usage for statistics",
       );
@@ -186,7 +225,7 @@ describe("loaders that read in batches", () => {
 
     it("counts every sport in one request", async () => {
       tables.sessions = () =>
-        Response.json([
+        counted([
           ...Array.from({ length: 7 }, () => ({ sport: "basketball" })),
           ...Array.from({ length: 3 }, () => ({ sport: "softball" })),
           { sport: "retired-sport" },
@@ -202,10 +241,7 @@ describe("loaders that read in batches", () => {
     });
 
     it("counts past the first batch", async () => {
-      tables.sessions = (offset) =>
-        Response.json(
-          batchOf(1300, offset, offset + ROW_BATCH_SIZE - 1, () => ({ sport: "basketball" })),
-        );
+      tables.sessions = (offset) => batchAt(1300, offset, () => ({ sport: "basketball" }));
       expect((await getUserPastSessionCounts("user-1")).get("basketball")).toBe(1300);
     });
 
