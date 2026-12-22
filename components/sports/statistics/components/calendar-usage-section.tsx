@@ -1,3 +1,5 @@
+"use client";
+
 import { CalendarDays, Rss, Download, TrendingUp, TrendingDown } from "lucide-react";
 import {
   Table,
@@ -7,6 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ListPagination } from "@/components/shared/list-pagination";
+import { usePagination } from "@/hooks/use-pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
 import type { CalendarStats, CalendarCorrelation, CalendarUserEntry } from "../compute";
 
 interface CalendarUsageSectionProps {
@@ -20,6 +25,8 @@ export default function CalendarUsageSection({
   isPersonal,
   correlation,
 }: CalendarUsageSectionProps) {
+  const users = usePagination(stats.users, PAGE_SIZE.calendarUsers);
+
   if (stats.totalSubscribers === 0 && stats.totalDownloaders === 0) {
     return (
       <p className="text-sm text-muted-foreground py-2">
@@ -107,8 +114,8 @@ export default function CalendarUsageSection({
               <TableHead className="h-8 text-xs">Last Active</TableHead>
             </TableRow>
           </TableHeader>
-          {stats.users.map((user) => (
-            <TableBody key={user.userName} className="border-t">
+          {users.rows.map((user) => (
+            <TableBody key={user.userId} className="border-t">
               {user.entries.map((entry, entryIdx) => (
                 <TableRow key={entry.mode} className="border-0">
                   {entryIdx === 0 ? (
@@ -134,6 +141,7 @@ export default function CalendarUsageSection({
           ))}
         </Table>
       </div>
+      <ListPagination {...users.control} itemLabel="people" label="Calendar usage pages" />
     </div>
   );
 }

@@ -396,6 +396,8 @@ export interface CalendarUserEntry {
 }
 
 interface CalendarUserRow {
+  /** Identifies the row: two people can share a display name. */
+  userId: string;
   userName: string;
   /** All modes this user has used (1 or 2 entries). Sorted subscribe-first. */
   entries: CalendarUserEntry[];
@@ -428,10 +430,7 @@ export function computeCalendarStats(rows: CalendarUsageRow[]): CalendarStats {
   let totalDownloaders = 0;
 
   // Group by userId
-  const userMap = new Map<
-    string,
-    { userName: string; entries: CalendarUserEntry[]; latestActivity: string }
-  >();
+  const userMap = new Map<string, CalendarUserRow>();
 
   for (const row of rows) {
     if (row.mode === "subscribe") {
@@ -455,6 +454,7 @@ export function computeCalendarStats(rows: CalendarUsageRow[]): CalendarStats {
       }
     } else {
       userMap.set(row.userId, {
+        userId: row.userId,
         userName: row.userName,
         entries: [entry],
         latestActivity: row.lastUsedAt,

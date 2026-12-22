@@ -43,6 +43,14 @@ describe("computeCalendarStats", () => {
     expect(result.uniqueUsers).toBe(3);
   });
 
+  it("keeps two people with the same display name as separate rows, told apart by id", () => {
+    const result = computeCalendarStats([
+      makeCalendarRow({ userId: "u1", userName: "Unknown", mode: "subscribe" }),
+      makeCalendarRow({ userId: "u2", userName: "Unknown", mode: "download" }),
+    ]);
+    expect(result.users.map((user) => user.userId).sort()).toEqual(["u1", "u2"]);
+  });
+
   it("identifies active subscribers (polled within last 7 days)", () => {
     const recentDate = new Date();
     recentDate.setDate(recentDate.getDate() - 2);

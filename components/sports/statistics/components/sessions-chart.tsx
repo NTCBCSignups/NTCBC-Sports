@@ -45,6 +45,8 @@ const SEGMENT_GAP = 2;
 const BAR_RADIUS = 4;
 
 interface SessionsChartProps {
+  /** Changes when the dashboard's time range or type filter does. */
+  scope: string;
   totals: SessionTotals[];
   typeLabel: (type: string) => string;
   /** Show the session type (sports with more than one type in view). */
@@ -55,7 +57,7 @@ interface SessionsChartProps {
  * Responses per session as stacked bars: who is signed up, who is on the
  * waitlist and who dropped out. The table view holds the same numbers.
  */
-export default function SessionsChart({ totals, typeLabel, showType }: SessionsChartProps) {
+export default function SessionsChart({ scope, totals, typeLabel, showType }: SessionsChartProps) {
   const [view, setView] = useState<"chart" | "table">("chart");
 
   // A series is drawn (and listed in the legend) only if it has any data, but
@@ -69,11 +71,12 @@ export default function SessionsChart({ totals, typeLabel, showType }: SessionsC
   const newestFirst = useMemo(() => [...totals].reverse(), [totals]);
   const table = usePagination(newestFirst, PAGE_SIZE.statsSessions);
 
-  // The dashboard's time range and type filters replace `totals`, so the table
-  // goes back to its first page (the newest sessions).
-  const [listedTotals, setListedTotals] = useState(totals);
-  if (listedTotals !== totals) {
-    setListedTotals(totals);
+  // The dashboard's time range and type filters change which sessions are
+  // listed, so the table goes back to its first page (the newest sessions).
+  // Refreshed data for the same filters leaves the page alone.
+  const [listedScope, setListedScope] = useState(scope);
+  if (listedScope !== scope) {
+    setListedScope(scope);
     table.setPage(1);
   }
   const { avgSignedUp, avgFillRate } = computeSessionAverages(totals);

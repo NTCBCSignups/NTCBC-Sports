@@ -199,6 +199,30 @@ describe("StatsView, all players", () => {
     expect(dates()[0]).toBe("Jun 29, 2026");
   });
 
+  it("keeps both lists on their page when the same view is refreshed", () => {
+    const crowd = Array.from({ length: 45 }, (_, i) =>
+      dailyRow(`c${i}`, `Crowd ${String(i).padStart(2, "0")}`, 24),
+    );
+    // New arrays each time, as a refetch of the page's data returns them.
+    const refreshed = () => (
+      <StatsView
+        sport="basketball"
+        data={makeData({ sessions: [...daily], signupRows: [...crowd] })}
+        userId="me"
+      />
+    );
+    const mounted = render(refreshed());
+    fireEvent.click(screen.getByRole("radio", { name: "Table" }));
+    const pages = screen.getByRole("navigation", { name: "Sessions table pages" });
+    fireEvent.click(within(pages).getByRole("button", { name: "Go to page 3" }));
+    const directory = screen.getByRole("region", { name: "Player directory" });
+    fireEvent.click(within(directory).getByRole("button", { name: /next/i }));
+
+    mounted.rerender(refreshed());
+    expect(screen.getByText(/Showing 21–25 of 25 sessions/)).toBeTruthy();
+    expect(within(directory).getByText(/Showing 21–40 of 45 players/)).toBeTruthy();
+  });
+
   it("pages a player's session list and starts each player on the newest", () => {
     render(
       <StatsView

@@ -12,6 +12,10 @@ export const PAGE_SIZE = {
   playerDirectory: 20,
   /** Analytics session rows: the chart's table view and one player's sessions. */
   statsSessions: 10,
+  /** Analytics calendar usage: people who subscribed to or downloaded the calendar. */
+  calendarUsers: 20,
+  /** Admin team access requests. */
+  accessRequests: 20,
 } as const;
 
 /** Number of pages needed for `total` rows. Always at least 1, so "page 1 of 1" is valid. */

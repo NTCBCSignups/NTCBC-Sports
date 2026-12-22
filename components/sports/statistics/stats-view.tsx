@@ -132,6 +132,10 @@ export default function StatsView({
     };
   }, [data.calendarUsage, data.signupRows, data.users, isPersonal, userId]);
 
+  // Names the time range and types in view. The lists go back to their first
+  // page when it changes, and stay put when the same view is only refreshed.
+  const scope = `${timeRange}:${typeFilter.join(",")}`;
+
   const { sessions, players, counts } = view;
   const { windows } = groups;
   const span = formatSessionSpan(sessions);
@@ -259,11 +263,13 @@ export default function StatsView({
             ) : (
               <>
                 <SessionsChart
+                  scope={scope}
                   totals={view.totals}
                   typeLabel={typeLabel}
                   showType={view.showType}
                 />
                 <PlayerDirectory
+                  scope={scope}
                   players={players}
                   sessions={sessions}
                   typeLabel={typeLabel}

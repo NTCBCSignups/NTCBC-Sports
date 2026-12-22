@@ -52,6 +52,8 @@ const CARD_DOT_LIMIT = 20;
 type CategoryFilter = PlayerCategory | "all";
 
 interface PlayerDirectoryProps {
+  /** Changes when the dashboard's time range or type filter does. */
+  scope: string;
   players: PlayerSummary[];
   /** Sessions in view, oldest first. */
   sessions: SessionRow[];
@@ -61,6 +63,7 @@ interface PlayerDirectoryProps {
 }
 
 export default function PlayerDirectory({
+  scope,
   players,
   sessions,
   typeLabel,
@@ -84,11 +87,12 @@ export default function PlayerDirectory({
     control: paging,
   } = usePagination(matches, PAGE_SIZE.playerDirectory);
 
-  // The dashboard's time range and type filters replace `sessions`, which
-  // changes who is listed, so the directory goes back to its first page.
-  const [listedSessions, setListedSessions] = useState(sessions);
-  if (listedSessions !== sessions) {
-    setListedSessions(sessions);
+  // The dashboard's time range and type filters change who is listed, so the
+  // directory goes back to its first page. Refreshed data for the same filters
+  // leaves the page alone.
+  const [listedScope, setListedScope] = useState(scope);
+  if (listedScope !== scope) {
+    setListedScope(scope);
     setPage(1);
   }
   const openPlayer = players.find((p) => p.userId === openPlayerId) ?? null;
