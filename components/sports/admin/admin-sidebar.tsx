@@ -107,7 +107,7 @@ export default function AdminLayout({
         </nav>
       </Card>
 
-      {/* Mobile horizontal tabs — 44px touch targets per Apple HIG / WCAG 2.5.5 */}
+      {/* Mobile horizontal tabs: the same pills as the schedule's session filter */}
       <div className="md:hidden relative">
         <nav
           className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -120,9 +120,9 @@ export default function AdminLayout({
               aria-current={activeTab === tab.id ? "page" : undefined}
               onClick={() => navigate(tab.id)}
               className={cn(
-                // The schedule's pill look, with an icon and a 44px touch target.
+                // The schedule's pill look, with an icon.
                 pill.base,
-                "min-h-[44px] gap-1.5 has-[>svg]:px-5",
+                "gap-1.5 has-[>svg]:px-5",
                 activeTab === tab.id ? pill.selected : pill.unselected,
               )}
             >

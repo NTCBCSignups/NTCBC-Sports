@@ -31,6 +31,7 @@ export default function SessionTabPills({
             key={tab.value}
             className={cn(
               pill.base,
+              "inline-flex items-center",
               tab.value === activeValue ? pill.selected : "bg-muted text-foreground",
             )}
           >

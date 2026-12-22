@@ -108,3 +108,42 @@ it("leaves sign-up times the admin set by hand", async () => {
     screen.getByRole("button", { name: /^Sign-ups open date: Wednesday, May 20/ }),
   ).toBeTruthy();
 });
+
+const closeTime = () =>
+  ["hour", "minute", "AM or PM"]
+    .map((part) => screen.getByRole("combobox", { name: `Sign-ups close time, ${part}` }))
+    .map((select) => select.textContent)
+    .join(" ");
+
+it("End of day closes sign-ups at 11:59 PM on the session date", () => {
+  renderForm({ date: "2026-06-01", time_end: "21:00", signup_close: "2026-06-01T21:00" });
+  fireEvent.click(screen.getByRole("button", { name: "End of day" }));
+  expect(closeTime()).toBe("11 59 PM");
+  expect(screen.getByRole("button", { name: /^Sign-ups close date: Monday, Jun 1,/ })).toBeTruthy();
+});
+
+it("End of day works before a date is chosen, and takes the date once there is one", async () => {
+  renderForm();
+  fireEvent.click(screen.getByRole("button", { name: "End of day" }));
+  expect(closeTime()).toBe("11 59 PM");
+
+  fireEvent.click(screen.getByRole("button", { name: "Date" }));
+  fireEvent.click(await screen.findByRole("button", { name: /15th/ }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Sign-ups close date: .* 15, / })).toBeTruthy(),
+  );
+  expect(closeTime()).toBe("11 59 PM");
+});
+
+it("an End of day close moves with the session date while creating", async () => {
+  renderForm({ date: "2026-06-01", time_end: "21:00", signup_close: "2026-06-01T21:00" });
+  fireEvent.click(screen.getByRole("button", { name: "End of day" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Date:/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /June 15th, 2026/ }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: /^Sign-ups close date: Monday, Jun 15/ }),
+    ).toBeTruthy(),
+  );
+  expect(closeTime()).toBe("11 59 PM");
+});

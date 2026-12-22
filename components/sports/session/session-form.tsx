@@ -127,6 +127,14 @@ function defaultSignupClose({ date, time_end }: Pick<SessionFormState, "date" | 
   return date && time_end ? joinDateTime(date, time_end.slice(0, 5)) : "";
 }
 
+/**
+ * Sign-ups close at the end of the session date: the "End of day" shortcut.
+ * Before a date is chosen this is the time alone, and the date joins it later.
+ */
+function endOfDayClose(date: string) {
+  return joinDateTime(date, "23:59");
+}
+
 /** Sign-ups open a week before they close. Empty while the close time is incomplete. */
 function defaultSignupOpen(signupClose: string) {
   if (!isCompleteDateTime(signupClose)) return "";
@@ -163,6 +171,12 @@ export default function SessionForm({
   const setField = (field: keyof SessionFormState, value: string) =>
     updateDraft((prev) => {
       const next = { ...prev, [field]: value };
+      // A close set with "End of day" belongs to the session date, so it moves
+      // with it. This is also how it gets its date when the shortcut was used
+      // before one was chosen.
+      if (field === "date" && !isEdit && prev.signup_close === endOfDayClose(prev.date)) {
+        next.signup_close = endOfDayClose(next.date);
+      }
       // Sign-ups default to closing when the session ends and opening a week
       // before that. The time picker reports a value as soon as one part is
       // chosen (hour first, then minute and AM/PM), so while creating a session
@@ -420,11 +434,9 @@ export default function SessionForm({
               <Label htmlFor="signup_close">Sign-ups Close</Label>
               <QuickFillButton
                 label="End of day"
-                onClick={() => {
-                  if (draft.date) {
-                    updateDraft((prev) => ({ ...prev, signup_close: `${prev.date}T23:59` }));
-                  }
-                }}
+                onClick={() =>
+                  updateDraft((prev) => ({ ...prev, signup_close: endOfDayClose(prev.date) }))
+                }
               />
             </div>
             <DateTimePicker

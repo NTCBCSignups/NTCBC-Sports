@@ -21,7 +21,8 @@ export const colors = {
  * in a row with `gap-3`.
  */
 export const pill = {
-  base: "h-auto rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap",
+  // 40px tall, whatever the pill holds (text, an icon, a count).
+  base: "h-10 rounded-full px-5 text-sm font-semibold whitespace-nowrap",
   selected: "bg-primary text-primary-foreground shadow-sm",
   unselected:
     "bg-muted text-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent",
