@@ -33,20 +33,23 @@ export default async function AccountPastSessionsPage({
 
   // Not the homepage catalog: a sport hidden from the homepage still belongs in
   // the history of someone who signed up for it.
-  const [query, catalog] = await Promise.all([searchParams, getAllSportSummaries()]);
-  const counts = await getUserPastSessionCounts(
-    user.id,
-    catalog.map((sport) => sport.id),
-  );
+  const [query, catalog, counts] = await Promise.all([
+    searchParams,
+    getAllSportSummaries(),
+    getUserPastSessionCounts(user.id),
+  ]);
   // Only sports the user has history in can be chosen; anything else means "all".
   const filters = catalog.filter((sport) => counts.has(sport.id));
   const selected = filters.find((sport) => sport.id === query.sport)?.id ?? null;
+  const allCount = [...counts.values()].reduce((sum, count) => sum + count, 0);
 
+  // The filter badges and the page count come from the same numbers.
   const { entries, total, page } = await getUserPastSessions(
     selected,
     user.id,
     parsePage(query.page),
     PAGE_SIZE.pastSessions,
+    selected ? counts.get(selected) : allCount,
   );
   const hrefFor = (sport: string | null, target = 1) => {
     const params = new URLSearchParams();
@@ -74,8 +77,6 @@ export default async function AccountPastSessionsPage({
     const { config, role } = bySport.get(entry.session.sport)!;
     return toPastSessionItem(entry, config, role);
   });
-
-  const allCount = [...counts.values()].reduce((sum, count) => sum + count, 0);
 
   return (
     <div className="max-w-4xl mx-auto mb-12 space-y-6">

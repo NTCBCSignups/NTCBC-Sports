@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { getTodayInSportTimezone } from "@/lib/timezone";
 import { getResolvedSportConfig } from "@/lib/get-sport-config";
 import { asNameProfile, asMinimalProfile } from "@/lib/supabase/join-guards";
@@ -51,30 +52,6 @@ export interface StatsData {
 
 // ── Query ────────────────────────────────────────────────────────
 
-/** PostgREST returns at most this many rows per request by default. */
-const ROW_PAGE_SIZE = 1000;
-
-/**
- * Reads every row of a query by walking it in pages. Without this, a sport with
- * more responses than one page holds would be silently truncated and every
- * count in the dashboard would be wrong. The query must have a stable order.
- *
- * A failed page throws: totals computed from part of the rows look complete
- * and are wrong, which is worse than the error page.
- */
-async function fetchAllRows<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += ROW_PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + ROW_PAGE_SIZE - 1);
-    if (error) throw new Error("Could not load statistics", { cause: error });
-    rows.push(...(data ?? []));
-    if (!data || data.length < ROW_PAGE_SIZE) break;
-  }
-  return rows;
-}
-
 /**
  * Fetches data for statistics. All computation happens client-side.
  * @param sport - Sport identifier
@@ -84,6 +61,9 @@ async function fetchAllRows<T>(
 export async function getStatsData(sport: string, userId?: string): Promise<StatsData> {
   const supabase = await createClient();
   const today = getTodayInSportTimezone();
+
+  // Every query below is read in batches and fails loudly: a truncated or
+  // failed read would otherwise show up as smaller numbers, or as no activity.
 
   // Every response is fetched (not just confirmed/waitlisted) so the dashboard
   // can show who dropped out. Optionally scoped to one user.
@@ -112,25 +92,33 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
       .order("id", { ascending: true })
       .range(from, to);
 
+  const rolesPage = (from: number, to: number) =>
+    supabase
+      .from("sport_roles")
+      .select("user_id, profiles!sport_roles_user_id_fkey(id, full_name, email)")
+      .eq("sport", sport)
+      .order("user_id", { ascending: true })
+      .range(from, to);
+
+  const calendarPage = (from: number, to: number) => {
+    let query = supabase
+      .from("calendar_tracking")
+      .select("user_id, mode, created_at, last_used_at, profiles!inner(full_name, email)")
+      .eq("sport", sport);
+    if (userId) query = query.eq("user_id", userId);
+    return query
+      .order("user_id", { ascending: true })
+      .order("mode", { ascending: true })
+      .range(from, to);
+  };
+
   // Parallelize: sessions + signups + config always; user list only in trend mode; calendar always
-  const [sessions, signups, roleUsersResult, config, calendarResult] = await Promise.all([
-    fetchAllRows(sessionsPage),
-    fetchAllRows(signupsPage),
-    userId
-      ? Promise.resolve({ data: null })
-      : supabase
-          .from("sport_roles")
-          .select("user_id, profiles!sport_roles_user_id_fkey(id, full_name, email)")
-          .eq("sport", sport),
+  const [sessions, signups, roleUsers, config, calendarRows] = await Promise.all([
+    fetchAllRows("Could not load sessions for statistics", sessionsPage),
+    fetchAllRows("Could not load signups for statistics", signupsPage),
+    userId ? null : fetchAllRows("Could not load members for statistics", rolesPage),
     getResolvedSportConfig(sport),
-    (() => {
-      let q = supabase
-        .from("calendar_tracking")
-        .select("user_id, mode, created_at, last_used_at, profiles!inner(full_name, email)")
-        .eq("sport", sport);
-      if (userId) q = q.eq("user_id", userId);
-      return q;
-    })(),
+    fetchAllRows("Could not load calendar usage for statistics", calendarPage),
   ]);
 
   const sessionRows: SessionRow[] = sessions.map((s) => ({
@@ -156,7 +144,6 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
 
   // Build deduplicated user list (only in trend mode)
   const userMap = new Map<string, string>();
-  const roleUsers = roleUsersResult.data;
   if (roleUsers) {
     for (const r of roleUsers) {
       const p = asMinimalProfile(r.profiles);
@@ -180,7 +167,7 @@ export async function getStatsData(sport: string, userId?: string): Promise<Stat
   }
 
   // Transform calendar tracking rows
-  const calendarUsage: CalendarUsageRow[] = (calendarResult.data ?? []).map((row) => {
+  const calendarUsage: CalendarUsageRow[] = calendarRows.map((row) => {
     const profile = asNameProfile(row.profiles);
     return {
       userId: row.user_id,
