@@ -15,6 +15,13 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 31,
+    date: "2026-12-21",
+    title: "Past Sessions and New Statistics",
+    description:
+      "Find every session you have signed up for under Past sessions in your profile menu. Statistics has a new look, long lists are split into pages, and What's New now lines up with the rest of the app.",
+  },
+  {
     id: 30,
     date: "2026-12-05",
     title: "Smoother session browsing",

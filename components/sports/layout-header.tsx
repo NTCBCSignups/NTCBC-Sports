@@ -12,11 +12,7 @@ export default function LayoutHeader({
   pathname: string;
 }) {
   // The sport settings panel (/[sport]/settings) is wider than the other pages.
-  const width = /^\/[^/]+\/settings\/?$/.test(pathname)
-    ? "max-w-6xl"
-    : pathname === "/changelog"
-      ? "max-w-2xl"
-      : "max-w-4xl";
+  const width = /^\/[^/]+\/settings\/?$/.test(pathname) ? "max-w-6xl" : "max-w-4xl";
 
   // The header is the same on every page, so the brand and the account
   // controls never move or resize when navigating. Each page has its own h1.

@@ -1,15 +1,10 @@
+import SportPageShell from "@/components/sports/sport-page-shell";
 import { CHANGELOG } from "@/config/changelog";
 
 export default function ChangelogPage() {
   return (
-    <div className="max-w-2xl mx-auto mb-12 space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">What&apos;s New</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Updates and improvements to NTCBC Signups.
-        </p>
-      </div>
-
+    // The same shell as a sport page, so the width, breadcrumb and title line up.
+    <SportPageShell title="What's New" description="Updates and improvements to NTCBC Signups.">
       <div className="space-y-6">
         {CHANGELOG.map((entry) => (
           <article key={entry.id} className="border-l-2 border-border pl-4">
@@ -25,6 +20,6 @@ export default function ChangelogPage() {
           </article>
         ))}
       </div>
-    </div>
+    </SportPageShell>
   );
 }
