@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 interface TabPill {
@@ -15,54 +15,60 @@ interface SessionTabPillsProps {
   interactive?: boolean;
 }
 
+const pill = "rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap";
+const selectedPill = "bg-primary text-primary-foreground shadow-sm";
+
 export default function SessionTabPills({
   tabs,
   activeValue,
   onSelect,
   interactive = true,
 }: SessionTabPillsProps) {
-  return (
-    <div
-      role={interactive ? "tablist" : undefined}
-      aria-label={interactive ? "Session filter" : undefined}
-      className="flex gap-3 overflow-x-auto pb-1 sm:flex-wrap"
-    >
-      {tabs.map((tab) => {
-        const selected = tab.value === activeValue;
-
-        if (!interactive) {
-          return (
-            <span
-              key={tab.value}
-              className={cn(
-                "rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap",
-                selected
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-muted text-foreground",
-              )}
-            >
-              {tab.label}
-            </span>
-          );
-        }
-
-        return (
-          <Button
+  // A preview (the settings page shows one): the same pills, with nothing to press.
+  if (!interactive) {
+    return (
+      <div className="flex gap-3 overflow-x-auto pb-1 sm:flex-wrap">
+        {tabs.map((tab) => (
+          <span
             key={tab.value}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            variant={selected ? "default" : "ghost"}
-            onClick={() => onSelect?.(tab.value)}
             className={cn(
-              "h-auto rounded-full px-5 py-2.5 font-semibold",
-              selected ? "shadow-sm" : "bg-muted text-foreground",
+              pill,
+              tab.value === activeValue ? selectedPill : "bg-muted text-foreground",
             )}
           >
             {tab.label}
-          </Button>
-        );
-      })}
-    </div>
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <ToggleGroup
+      type="single"
+      spacing={3}
+      value={activeValue}
+      // Pressing the selected pill again asks to clear it; one is always selected.
+      onValueChange={(next) => {
+        if (next) onSelect?.(next);
+      }}
+      aria-label="Session filter"
+      className="w-full overflow-x-auto pb-1 sm:flex-wrap"
+    >
+      {tabs.map((tab) => (
+        <ToggleGroupItem
+          key={tab.value}
+          value={tab.value}
+          className={cn(
+            pill,
+            "h-auto bg-muted text-foreground hover:bg-accent hover:text-accent-foreground",
+            "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm",
+            "data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground",
+          )}
+        >
+          {tab.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

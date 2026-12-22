@@ -173,7 +173,8 @@ export function StoredSchedule({
   const snapshot = stored ?? live?.snapshot;
   if (!snapshot || snapshot.userId !== userId) return <BlankNavigation />;
   // The page always comes from the address: the schedule rewrites `?page=`
-  // without a navigation, so the server's copy of the query can be behind it.
+  // and `?tab=` without a navigation, so the server's copy of the query can be
+  // behind it. The page is only meant for the tab the address names.
   const page = params.get("page") ?? undefined;
   return (
     <>
@@ -185,7 +186,7 @@ export function StoredSchedule({
         settled={!inline && !onSelectTab}
         query={
           live
-            ? { ...live.query, page }
+            ? { ...live.query, page, addressTab: params.get("tab") ?? undefined }
             : {
                 tab: params.get("tab") ?? undefined,
                 session: params.get("session") ?? undefined,

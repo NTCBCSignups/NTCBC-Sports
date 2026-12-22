@@ -31,7 +31,18 @@ const accessCopy = {
   signup: { teamTitle: "Team access required to sign up", action: "sign up for" },
 };
 
-export type ScheduleQuery = { tab?: string; highlight?: string; session?: string; page?: string };
+export type ScheduleQuery = {
+  tab?: string;
+  highlight?: string;
+  session?: string;
+  /** `?page=` as the address has it now. */
+  page?: string;
+  /**
+   * `?tab=` as the address has it now, when that can differ from `tab`: a tab
+   * switch rewrites the address before the server's query catches up.
+   */
+  addressTab?: string;
+};
 
 export default function SchedulePageView({
   snapshot,
@@ -64,6 +75,11 @@ export default function SchedulePageView({
   const requested =
     query.tab ?? cards.find(({ session }) => session.id === query.session)?.tab.value;
   const { filters, active } = scheduleFilters(snapshot, cards, requested);
+  // `?page=` belongs to the tab the address is on. Any other tab starts on its
+  // first page when it is opened, including the tab the server rendered.
+  const pagedTab = filters.some(({ value }) => value === query.addressTab)
+    ? query.addressTab
+    : active;
 
   // Coming back to a session: one named in the URL, or the one last opened
   // from the tab on screen. This view is the only place that decides it. Each
@@ -157,7 +173,7 @@ export default function SchedulePageView({
               preload={live}
               cards={rows}
               focus={query.session ?? query.highlight ?? openedFrom(value)}
-              requestedPage={value === active ? query.page : undefined}
+              requestedPage={value === pagedTab ? query.page : undefined}
               settled={settled}
               returnTab={value}
               sportLabel={sportLabel}

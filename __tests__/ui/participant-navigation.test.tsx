@@ -310,7 +310,7 @@ it.each([
       );
     } else {
       expect(screen.queryByRole("heading")).toBeNull();
-      expect(screen.queryByRole("tablist")).toBeNull();
+      expect(screen.queryByRole("group", { name: "Session filter" })).toBeNull();
       expect(screen.getByRole("status", { name: "Loading" }).textContent).toBe("");
       expect(screen.queryByText("Cached match")).toBeNull();
     }
@@ -393,7 +393,7 @@ it("restores only current, authorized schedule cards for the same viewer and dro
   expect(screen.queryByText("Waitlist")).toBeNull();
   partial.unmount();
   const own = preview("viewer");
-  fireEvent.click(screen.getByRole("tab", { name: "All" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All" }));
   expect(screen.getByRole("link", { name: "View Today's practice details" })).toBeTruthy();
   expect(screen.getByText("7 / 10")).toBeTruthy();
   expect(screen.queryByText("Yesterday")).toBeNull();

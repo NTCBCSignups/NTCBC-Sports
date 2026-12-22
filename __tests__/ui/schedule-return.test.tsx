@@ -146,7 +146,7 @@ describe("the schedule view", () => {
     expect(scrolledTo).toEqual([]);
     expect(opened()).toBeNull();
     // Switching to that tab later does not jump to the old session.
-    fireEvent.click(screen.getByRole("tab", { name: "Practice" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Practice" }));
     expect(showing("Practice 1")).toBe(1);
   });
 
@@ -238,6 +238,36 @@ describe("the schedule route inside the navigation surface", () => {
     await nextFrame();
     expect(address()).toBe("/volleyball?tab=all&page=3");
     expect(scrolledTo).toEqual([]);
+  });
+
+  it("a tab opened by a switch starts on its first page, not the page of the tab being left", async () => {
+    // A new element each time, so a rerender reads the address again as the router would.
+    const loaded = () => (
+      <RouteNavigation>
+        <ScheduleRoute
+          sport="volleyball"
+          userId={null}
+          live={{ snapshot, query: { tab: "all" } }}
+        />
+      </RouteNavigation>
+    );
+    const mounted = render(loaded());
+    await nextFrame();
+    fireEvent.click(screen.getByRole("radio", { name: "Practice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
+    expect(address()).toBe("/volleyball?tab=practice&page=2");
+    // The router tells the schedule about the rewritten address.
+    mounted.rerender(loaded());
+    expect(showing("Practice 11")).toBe(1);
+
+    // Back to the tab the server rendered: its page is not the one in the address.
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    expect(showing("Practice 1")).toBe(1);
+    expect(showing("Practice 11")).toBe(0);
+    mounted.rerender(loaded());
+    await nextFrame();
+    expect(showing("Practice 1")).toBe(1);
+    expect(address()).toBe("/volleyball?tab=all");
   });
 
   it("reload: hydrates the server's page, then comes back to the opened session", async () => {
