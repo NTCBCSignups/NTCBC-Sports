@@ -30,7 +30,7 @@ Every control comes from `components/ui`. Do not hand-roll a `<button>`,
 | Multi-select filter          | `DropdownMenu` with `DropdownMenuCheckboxItem`                   |
 | Date, time, date and time    | `DatePicker`, `TimePicker`, `DateTimePicker` (shared)            |
 | Hint on an icon-only button  | `Hint` (shared), plus an `aria-label`; not the `title` attribute |
-| Side navigation              | `Sidebar` parts (see the admin panel)                            |
+| Side navigation              | A `nav` of ghost `Button`s in a `Card` (see the settings panel)  |
 | Card-like box                | `Card`, not a `div` with border and background classes           |
 | Paged list                   | `ListPagination` (below)                                         |
 | Status pill                  | `Badge`, or the app's `StatusBadge` for signups                  |
@@ -85,9 +85,9 @@ Any list that can grow without bound is paged. Use `ListPagination` from
   `hrefForPage`, read `?page=` from `searchParams` and fetch with `pageRange`.
   Count first, clamp the page, then fetch the range. See `getAdminSessionsPage`
   in `lib/get-data.ts`.
-- Client-paged lists (already in memory) pass `onPageChange` and slice with
-  `pageSlice`. Clamp the page when reading it and return to page one when a
-  search, filter or sort changes.
+- Client-paged lists (already in memory) use `usePagination` from
+  `hooks/use-pagination.ts`, which holds the page, clamps it and slices the
+  rows. Call its `setPage(1)` where a search, filter or sort changes.
 - Add new page sizes to `PAGE_SIZE` instead of inlining a number.
 
 ## Domain rules
@@ -117,6 +117,11 @@ Any list that can grow without bound is paged. Use `ListPagination` from
   sport schedule. Put new app-level pages under an existing prefix such as
   `/account/...`, and add any new first segment to `NON_SPORT_SEGMENTS` in
   `components/sports/auth-button.tsx`.
+- **The schedule view owns coming back to a session.** `SchedulePageView`
+  decides which session to return to (one named in the URL, or the one last
+  opened, read with `useOpenedSession`), tells the list which page to show, and
+  scrolls to the card once. `lib/sport-storage.ts` is the only code that knows
+  how the opened session is stored. Do not read it from an effect elsewhere.
 - Shared code must not import from a sport-specific folder. Sports differ by
   configuration, not by forked components.
 
@@ -135,6 +140,10 @@ Follow the README's "Database Migrations" section. In short: every schema
 change is a file in `supabase/migrations/`, applied with
 `supabase db push --linked`, never through the SQL editor. The linked project
 is production, so ask before pushing a migration.
+
+A query that can return more than 1,000 rows must be read with `fetchAllRows`
+from `lib/supabase/fetch-all-rows.ts`. PostgREST stops at 1,000 rows without
+saying so, and the helper throws rather than return part of a result.
 
 ## Code conventions
 

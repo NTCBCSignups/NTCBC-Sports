@@ -60,7 +60,8 @@ import { TeamMemberBadge } from "@/components/sports/badges";
 import AdminAccessRequests from "@/components/sports/admin/admin-access-requests";
 import { StickyActionBar } from "@/components/sports/admin/sticky-action-bar";
 import { formatDate } from "@/lib/format";
-import { PAGE_SIZE, clampPage, pageSlice } from "@/lib/pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { colors } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { Search, UserPlus, MoreVertical, UserMinus, Crown, Users } from "lucide-react";
@@ -150,7 +151,6 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [requestedPage, setPage] = useState(1);
   const [pending, setPending] = useState(false);
 
   // Dialogs
@@ -208,10 +208,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
     return result;
   }, [members, search, roleFilter, sortKey, sortAsc]);
 
-  // Clamped on read, so removing people or narrowing a filter never strands the
-  // list on a page that no longer exists.
-  const page = clampPage(requestedPage, filtered.length, PAGE_SIZE.people);
-  const visible = useMemo(() => pageSlice(filtered, page, PAGE_SIZE.people), [filtered, page]);
+  const { rows: visible, setPage, control: paging } = usePagination(filtered, PAGE_SIZE.people);
 
   const handleSort = useCallback(
     (field: SortKey) => {
@@ -223,7 +220,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
         setSortAsc(true);
       }
     },
-    [sortKey],
+    [sortKey, setPage],
   );
 
   // ── Selection ──────────────────────────────────────────────────
@@ -506,14 +503,7 @@ export default function AdminPeopleView({ sport, members, pendingRequests }: Adm
               </TableBody>
             </Table>
           </div>
-          <ListPagination
-            page={page}
-            total={filtered.length}
-            pageSize={PAGE_SIZE.people}
-            itemLabel="people"
-            label="People pages"
-            onPageChange={setPage}
-          />
+          <ListPagination {...paging} itemLabel="people" label="People pages" />
         </>
       )}
 

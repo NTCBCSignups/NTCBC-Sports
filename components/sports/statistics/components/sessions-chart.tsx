@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ListPagination } from "@/components/shared/list-pagination";
-import { PAGE_SIZE, clampPage, pageSlice } from "@/lib/pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   RESPONSE_STATES,
   STATE_LABELS,
@@ -56,15 +57,6 @@ interface SessionsChartProps {
  */
 export default function SessionsChart({ totals, typeLabel, showType }: SessionsChartProps) {
   const [view, setView] = useState<"chart" | "table">("chart");
-  const [requestedPage, setRequestedPage] = useState(1);
-
-  // The dashboard's time range and type filters replace `totals`, so the table
-  // goes back to its first page (the newest sessions).
-  const [listedTotals, setListedTotals] = useState(totals);
-  if (listedTotals !== totals) {
-    setListedTotals(totals);
-    setRequestedPage(1);
-  }
 
   // A series is drawn (and listed in the legend) only if it has any data, but
   // each keeps its own colour regardless of which others are present.
@@ -75,7 +67,15 @@ export default function SessionsChart({ totals, typeLabel, showType }: SessionsC
   );
   const byId = useMemo(() => new Map(totals.map((t) => [t.id, t])), [totals]);
   const newestFirst = useMemo(() => [...totals].reverse(), [totals]);
-  const page = clampPage(requestedPage, totals.length, PAGE_SIZE.statsSessions);
+  const table = usePagination(newestFirst, PAGE_SIZE.statsSessions);
+
+  // The dashboard's time range and type filters replace `totals`, so the table
+  // goes back to its first page (the newest sessions).
+  const [listedTotals, setListedTotals] = useState(totals);
+  if (listedTotals !== totals) {
+    setListedTotals(totals);
+    table.setPage(1);
+  }
   const { avgSignedUp, avgFillRate } = computeSessionAverages(totals);
 
   const summary = [
@@ -194,7 +194,7 @@ export default function SessionsChart({ totals, typeLabel, showType }: SessionsC
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pageSlice(newestFirst, page, PAGE_SIZE.statsSessions).map((t) => (
+                  {table.rows.map((t) => (
                     <TableRow key={t.id}>
                       <TableCell className="font-medium">{formatShortDate(t.date, true)}</TableCell>
                       {showType && <TableCell>{typeLabel(t.sessionType)}</TableCell>}
@@ -211,14 +211,7 @@ export default function SessionsChart({ totals, typeLabel, showType }: SessionsC
                 </TableBody>
               </Table>
             </div>
-            <ListPagination
-              page={page}
-              total={totals.length}
-              pageSize={PAGE_SIZE.statsSessions}
-              itemLabel="sessions"
-              label="Sessions table pages"
-              onPageChange={setRequestedPage}
-            />
+            <ListPagination {...table.control} itemLabel="sessions" label="Sessions table pages" />
           </div>
         )}
       </CardContent>

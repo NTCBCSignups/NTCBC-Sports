@@ -27,7 +27,8 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ListPagination } from "@/components/shared/list-pagination";
-import { PAGE_SIZE, clampPage, pageSlice } from "@/lib/pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import type { SessionRow } from "@/lib/get-statistics";
 import {
   CATEGORY_LABELS,
@@ -69,16 +70,7 @@ export default function PlayerDirectory({
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<PlayerSort>("signups-desc");
-  const [requestedPage, setRequestedPage] = useState(1);
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(null);
-
-  // The dashboard's time range and type filters replace `sessions`, which
-  // changes who is listed, so the directory goes back to its first page.
-  const [listedSessions, setListedSessions] = useState(sessions);
-  if (listedSessions !== sessions) {
-    setListedSessions(sessions);
-    setRequestedPage(1);
-  }
 
   const counts = useMemo(() => countByCategory(players), [players]);
   const matches = useMemo(
@@ -86,10 +78,19 @@ export default function PlayerDirectory({
     [players, category, query, sort],
   );
 
-  // Clamped on read, so a filter that shrinks the list can never strand the
-  // view on a page that no longer exists.
-  const page = clampPage(requestedPage, matches.length, PAGE_SIZE.playerDirectory);
-  const visible = pageSlice(matches, page, PAGE_SIZE.playerDirectory);
+  const {
+    rows: visible,
+    setPage,
+    control: paging,
+  } = usePagination(matches, PAGE_SIZE.playerDirectory);
+
+  // The dashboard's time range and type filters replace `sessions`, which
+  // changes who is listed, so the directory goes back to its first page.
+  const [listedSessions, setListedSessions] = useState(sessions);
+  if (listedSessions !== sessions) {
+    setListedSessions(sessions);
+    setPage(1);
+  }
   const openPlayer = players.find((p) => p.userId === openPlayerId) ?? null;
 
   const tabs: Array<{ value: CategoryFilter; label: string; count: number }> = [
@@ -117,7 +118,7 @@ export default function PlayerDirectory({
           // Radix sends "" when the active item is pressed again; keep one selected.
           if (!next) return;
           setCategory(next as CategoryFilter);
-          setRequestedPage(1);
+          setPage(1);
         }}
         aria-label="Filter players by group"
         className="flex-wrap"
@@ -145,7 +146,7 @@ export default function PlayerDirectory({
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setRequestedPage(1);
+              setPage(1);
             }}
             placeholder="Search players"
             aria-label="Search players"
@@ -156,7 +157,7 @@ export default function PlayerDirectory({
           value={sort}
           onValueChange={(next) => {
             setSort(next as PlayerSort);
-            setRequestedPage(1);
+            setPage(1);
           }}
         >
           <SelectTrigger aria-label="Sort players" className="w-full sm:w-52">
@@ -227,14 +228,7 @@ export default function PlayerDirectory({
         </ul>
       )}
 
-      <ListPagination
-        page={page}
-        total={matches.length}
-        pageSize={PAGE_SIZE.playerDirectory}
-        itemLabel="players"
-        label="Player directory pages"
-        onPageChange={setRequestedPage}
-      />
+      <ListPagination {...paging} itemLabel="players" label="Player directory pages" />
 
       <Dialog open={openPlayer !== null} onOpenChange={(open) => !open && setOpenPlayerId(null)}>
         {openPlayer && (
@@ -274,17 +268,16 @@ function PlayerSessions({
   typeLabel: (type: string) => string;
   showType: boolean;
 }) {
-  const [requestedPage, setRequestedPage] = useState(1);
   const newestFirst = useMemo(
     () => sessions.map((session, i) => ({ session, state: states[i] ?? "none" })).reverse(),
     [sessions, states],
   );
-  const page = clampPage(requestedPage, newestFirst.length, PAGE_SIZE.statsSessions);
+  const { rows, control: paging } = usePagination(newestFirst, PAGE_SIZE.statsSessions);
 
   return (
     <div className="space-y-3">
       <ul className="divide-y text-sm">
-        {pageSlice(newestFirst, page, PAGE_SIZE.statsSessions).map(({ session, state }) => (
+        {rows.map(({ session, state }) => (
           <li key={session.id} className="flex items-center justify-between gap-3 py-2">
             <span className="min-w-0">
               <span className="font-medium">{formatShortDate(session.date, true)}</span>
@@ -304,12 +297,9 @@ function PlayerSessions({
       </ul>
       {/* Stacked at every width: the dialog is too narrow for one row. */}
       <ListPagination
-        page={page}
-        total={newestFirst.length}
-        pageSize={PAGE_SIZE.statsSessions}
+        {...paging}
         itemLabel="sessions"
         label="Player sessions pages"
-        onPageChange={setRequestedPage}
         className="sm:flex-col"
       />
     </div>

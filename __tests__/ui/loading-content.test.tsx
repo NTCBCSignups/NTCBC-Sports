@@ -39,11 +39,11 @@ describe("LoadingAdminContent", () => {
     expect(shape("past")).toBe(shape("upcoming"));
   });
 
-  it("mirrors the six collapsed setting groups", () => {
+  it("has a row for each of the six collapsed setting groups", () => {
     expect(cardCount("settings")).toBe(6);
   });
 
-  it("mirrors the four metric tiles, the chart and the player cards on Statistics", () => {
+  it("has the four metric tiles, the chart and a page of player cards on Statistics", () => {
     expect(cardCount("statistics")).toBe(4 + 1 + 6);
   });
 

@@ -5,17 +5,7 @@ import { useOptimistic, useTransition, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-} from "@/components/ui/sidebar";
+import { Card } from "@/components/ui/card";
 import { type LucideIcon } from "lucide-react";
 import type { AdminTabMeta } from "@/config/config-resolver";
 import { LoadingAdminContent } from "@/components/sports/loading-content";
@@ -76,43 +66,45 @@ export default function AdminLayout({
   };
 
   return (
-    // The provider only supplies context for the shadcn sidebar parts; this is
-    // an in-page panel, so the full-height app-shell sizing is switched off.
-    <SidebarProvider className="min-h-0 flex-col gap-6 md:flex-row md:gap-8">
-      {/* Desktop: a static shadcn sidebar that stays in view while the tab scrolls */}
-      <Sidebar
-        collapsible="none"
-        className="sticky top-6 hidden h-auto w-56 shrink-0 self-start rounded-xl border md:flex"
-      >
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <nav aria-label="Admin navigation">
-                <SidebarMenu>
-                  {allTabs.map((tab) => (
-                    <SidebarMenuItem key={tab.id}>
-                      <SidebarMenuButton
-                        isActive={activeTab === tab.id}
-                        aria-current={activeTab === tab.id ? "page" : undefined}
-                        onClick={() => navigate(tab.id)}
-                      >
-                        <tab.icon />
-                        <span>{tab.label}</span>
-                      </SidebarMenuButton>
-                      {tab.id === badgeTabId && pendingRequestCount > 0 && (
-                        <SidebarMenuBadge className="bg-destructive text-white peer-hover/menu-button:text-white peer-data-[active=true]/menu-button:text-white">
-                          <span className="sr-only">Pending requests: </span>
-                          {pendingRequestCount}
-                        </SidebarMenuBadge>
-                      )}
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </nav>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-      </Sidebar>
+    <div className="flex w-full flex-col gap-6 md:flex-row md:gap-8">
+      {/*
+        Desktop: a panel of buttons that stays in view while the tab scrolls.
+        Not the shadcn `Sidebar`: its provider is built for a collapsible app
+        shell, so it takes over Ctrl/Cmd+B and writes a cookie even when the
+        sidebar cannot collapse.
+      */}
+      <Card className="sticky top-6 hidden w-56 shrink-0 gap-0 self-start rounded-xl p-2 shadow-none md:block">
+        <nav aria-label="Admin navigation">
+          <ul className="flex flex-col gap-1">
+            {allTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <li key={tab.id}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => navigate(tab.id)}
+                    className={cn(
+                      "w-full justify-start gap-2 px-2 font-normal",
+                      active && "bg-accent font-medium text-accent-foreground",
+                    )}
+                  >
+                    <tab.icon />
+                    <span className="flex-1 truncate text-left">{tab.label}</span>
+                    {tab.id === badgeTabId && pendingRequestCount > 0 && (
+                      <Badge variant="destructive" className="h-5 min-w-5 px-1.5 tabular-nums">
+                        <span className="sr-only">Pending requests: </span>
+                        {pendingRequestCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </Card>
 
       {/* Mobile horizontal tabs — 44px touch targets per Apple HIG / WCAG 2.5.5 */}
       <div className="md:hidden relative">
@@ -153,6 +145,6 @@ export default function AdminLayout({
         {isPending && <LoadingAdminContent tab={activeTab} />}
         {!isPending && children}
       </div>
-    </SidebarProvider>
+    </div>
   );
 }
