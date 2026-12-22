@@ -64,9 +64,29 @@ describe("StatsView, all players", () => {
     expect(tile("Active regulars")).toBe("1");
     expect(tile("Newcomers")).toBe("1");
     expect(tile("Stopped coming")).toBe("1");
-    expect(screen.getByText("3+ signups")).toBeTruthy();
+    expect(screen.getByText("3+ signups overall")).toBeTruthy();
     expect(screen.getByText("None in the last 2 sessions")).toBeTruthy();
     expect(screen.getByText("May 11 – Jun 29, 2026 · 8 sessions")).toBeTruthy();
+  });
+
+  it("keeps the group rules and each player's group when the time range changes", () => {
+    render(<StatsView sport="basketball" data={makeData()} userId="me" />);
+    const rules = () =>
+      ["Active regulars", "Newcomers", "Stopped coming"].map(
+        (label) => screen.getByText(label, { selector: "p" }).parentElement?.textContent,
+      );
+    const before = rules();
+    expect(screen.getByRole("button", { name: /^Gabe Gone: Stopped coming/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: "4W" }));
+    expect(screen.getByText("Jun 8 – Jun 29, 2026 · 4 sessions")).toBeTruthy();
+    // Same rules, same counts for the players still in view, same badges.
+    expect(rules()).toEqual(before);
+    expect(screen.getByRole("button", { name: /^Riley Regular: Regular/ })).toBeTruthy();
+    // Gabe's only response in these four weeks was dropping out. Judged on the
+    // four weeks alone he would be "occasional"; he is still "stopped coming".
+    expect(screen.getByRole("button", { name: /^Gabe Gone: Stopped coming/ })).toBeTruthy();
+    expect(tile("Total players")).toBe("4");
   });
 
   it("lists players with a badge and narrows by group and search", () => {

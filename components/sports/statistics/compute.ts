@@ -186,14 +186,14 @@ export const CATEGORY_LABELS: Record<PlayerCategory, { badge: string; group: str
 export interface ClassificationWindows {
   /** How many of the latest sessions count as "recent". */
   recent: number;
-  /** Confirmed signups needed in the range to be a regular. */
+  /** Confirmed signups needed to be a regular. */
   regularMin: number;
 }
 
 /**
- * Scales the thresholds to however many sessions are in view, so the same
- * rules work for a weekly sport over a month and a multi-session sport over a
- * season. At 14 sessions this gives the original design's numbers: the last 3
+ * Scales the thresholds to however many sessions the groups are decided from,
+ * so the same rules work for a weekly sport and one with several sessions a
+ * week. At 14 sessions this gives the original design's numbers: the last 3
  * sessions are "recent" and 5 signups make a regular.
  */
 export function classificationWindows(sessionCount: number): ClassificationWindows {
@@ -245,23 +245,9 @@ function classify(
   return "occasional";
 }
 
-/**
- * One summary per player who responded to any session in view.
- *
- * @param sessions - Sessions in view, oldest first (from `sessionsInRange`).
- * @param rows - Signup rows; rows for sessions outside the view are ignored.
- * @param firstActive - From `firstActiveDates` over the sport's whole history,
- *   so shortening the range does not turn a long-time player into a newcomer.
- */
-export function computePlayers(
-  sessions: SessionRow[],
-  rows: SignupRow[],
-  firstActive: Map<string, string>,
-): PlayerSummary[] {
+/** What each player did at each of `sessions` (oldest first), for players with any response there. */
+function statesByPlayer(sessions: SessionRow[], rows: SignupRow[]) {
   const sessionIndex = new Map(sessions.map((s, i) => [s.id, i]));
-  const windows = classificationWindows(sessions.length);
-  const recentStartDate = sessions[sessions.length - windows.recent]?.date;
-
   const byUser = new Map<string, { name: string; states: ParticipationState[] }>();
   for (const row of rows) {
     const index = sessionIndex.get(row.sessionId);
@@ -273,28 +259,80 @@ export function computePlayers(
     }
     player.states[index] = participationState(row.status);
   }
+  return byUser;
+}
 
-  return [...byUser.entries()].map(([userId, { name, states }]) => {
-    const count = (state: ParticipationState) => states.filter((s) => s === state).length;
-    const signedUp = count("signedUp");
-    return {
+const countState = (states: ParticipationState[], state: ParticipationState) =>
+  states.filter((s) => s === state).length;
+
+/**
+ * Each player's group. Decided once, from `reference`, and not from the time
+ * range on screen: a regular is a regular whether the dashboard shows four
+ * weeks or everything.
+ *
+ * @param reference - Every session the groups are decided from, oldest first:
+ *   all sessions of the types in view, whatever the time range.
+ * @param rows - Signup rows; rows for other sessions are ignored.
+ * @param firstActive - From `firstActiveDates` over the sport's whole history,
+ *   so filtering by type does not turn a long-time player into a newcomer.
+ */
+export function classifyPlayers(
+  reference: SessionRow[],
+  rows: SignupRow[],
+  firstActive: Map<string, string>,
+): Map<string, PlayerCategory> {
+  const windows = classificationWindows(reference.length);
+  const recentStartDate = reference[reference.length - windows.recent]?.date;
+  const categories = new Map<string, PlayerCategory>();
+  for (const [userId, { states }] of statesByPlayer(reference, rows)) {
+    categories.set(
       userId,
-      name,
-      category: classify(states, signedUp, firstActive.get(userId), recentStartDate, windows),
-      signedUp,
-      waitlisted: count("waitlisted"),
-      droppedOut: count("droppedOut"),
-      states,
-    };
-  });
+      classify(
+        states,
+        countState(states, "signedUp"),
+        firstActive.get(userId),
+        recentStartDate,
+        windows,
+      ),
+    );
+  }
+  return categories;
+}
+
+/**
+ * One summary per player who responded to any session in view. The counts and
+ * states cover the sessions in view; the group comes from `categories`.
+ *
+ * @param sessions - Sessions in view, oldest first (from `sessionsInRange`).
+ * @param rows - Signup rows; rows for sessions outside the view are ignored.
+ * @param categories - From `classifyPlayers`.
+ */
+export function computePlayers(
+  sessions: SessionRow[],
+  rows: SignupRow[],
+  categories: Map<string, PlayerCategory>,
+): PlayerSummary[] {
+  return [...statesByPlayer(sessions, rows)].map(([userId, { name, states }]) => ({
+    userId,
+    name,
+    category: categories.get(userId) ?? "occasional",
+    signedUp: countState(states, "signedUp"),
+    waitlisted: countState(states, "waitlisted"),
+    droppedOut: countState(states, "droppedOut"),
+    states,
+  }));
 }
 
 /** A player with no responses in view, for the personal dashboard. */
-export function emptyPlayerSummary(userId: string, sessionCount: number): PlayerSummary {
+export function emptyPlayerSummary(
+  userId: string,
+  sessionCount: number,
+  category: PlayerCategory = "occasional",
+): PlayerSummary {
   return {
     userId,
     name: "",
-    category: "occasional",
+    category,
     signedUp: 0,
     waitlisted: 0,
     droppedOut: 0,

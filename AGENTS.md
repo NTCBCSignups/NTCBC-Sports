@@ -105,8 +105,12 @@ Any list that can grow without bound is paged. Use `ListPagination` from
 - **Analytics count signups, not attendance.** There is no check-in yet, so the
   positive state is "Signed up". `ParticipationState` in
   `components/sports/statistics/compute.ts` is the one place to add attended
-  and no-show states. Group thresholds scale with the number of sessions in
-  view (`classificationWindows`); do not hard-code session counts.
+  and no-show states.
+- **A player's group does not depend on the time range.** Regular, newcomer,
+  stopped and occasional are decided by `classifyPlayers` from every session of
+  the session types in view. The time range only chooses which sessions and
+  players are shown. The thresholds scale with that number of sessions
+  (`classificationWindows`); do not hard-code session counts.
 - **The player directory is for sport admins.** Other users only ever receive
   their own signup rows from `getStatsData`.
 - **Past sessions have two lists.** `/[sport]/past` is one sport's;

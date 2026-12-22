@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   classificationWindows,
+  classifyPlayers,
   computePlayers,
   computeSessionAverages,
   computeSessionTotals,
@@ -61,9 +62,13 @@ function confirmedAt(indexes: number[]): Record<number, SignupRowStatus> {
   return Object.fromEntries(indexes.map((i) => [i, "confirmed" as const]));
 }
 
-function playersFor(sessions: SessionRow[], rows: SignupRow[], history: SignupRow[] = rows) {
-  const players = computePlayers(sessions, rows, firstActiveDates(history));
-  return new Map(players.map((p) => [p.userId, p]));
+/**
+ * Players for the sessions in view. Their groups are decided from `reference`
+ * (every session, by default the same list as the view).
+ */
+function playersFor(sessions: SessionRow[], rows: SignupRow[], reference: SessionRow[] = sessions) {
+  const categories = classifyPlayers(reference, rows, firstActiveDates(rows));
+  return new Map(computePlayers(sessions, rows, categories).map((p) => [p.userId, p]));
 }
 
 // ── participationState ───────────────────────────────────────────
@@ -271,12 +276,45 @@ describe("computePlayers", () => {
     expect(player.signedUp).toBe(0);
   });
 
-  it("does not call a long-time player a newcomer when the range is short", () => {
-    const history = rowsFor("a", sessions, confirmedAt([0, 1, 12, 13]));
-    const lastFour = sessions.slice(-4); // recent = last 2
-    const player = playersFor(lastFour, history, history).get("a")!;
-    expect(player.states).toEqual(["none", "none", "signedUp", "signedUp"]);
+  it("keeps each player's group the same in every time range", () => {
+    const rows = [
+      ...rowsFor("regular", sessions, confirmedAt([0, 2, 4, 6, 12])),
+      ...rowsFor("new", sessions, confirmedAt([12, 13])),
+      // Stopped: signed up early, then dropped out of a recent session.
+      ...rowsFor("gone", sessions, { ...confirmedAt([0, 1, 2]), 12: "cancelled" }),
+      ...rowsFor("sometimes", sessions, confirmedAt([3, 13])),
+    ];
+    const groups = (view: SessionRow[]) =>
+      Object.fromEntries(
+        [...playersFor(view, rows, sessions)].map(([id, player]) => [id, player.category]),
+      );
+    const everything = groups(sessions);
+    expect(everything).toEqual({
+      regular: "regular",
+      new: "newcomer",
+      gone: "stopped",
+      sometimes: "occasional",
+    });
+    // Everyone responded in the last four sessions, so all four are still listed.
+    expect(groups(sessions.slice(-4))).toEqual(everything);
+    expect(groups(sessions.slice(-8))).toEqual(everything);
+  });
+
+  it("counts signups and states for the sessions in view only", () => {
+    const rows = rowsFor("a", sessions, confirmedAt([0, 2, 4, 6, 12]));
+    const player = playersFor(sessions.slice(-4), rows, sessions).get("a")!;
+    expect(player.states).toEqual(["none", "none", "signedUp", "none"]);
+    expect(player.signedUp).toBe(1);
+    // One signup in view, but a regular over every session.
     expect(player.category).toBe("regular");
+  });
+
+  it("does not call a long-time player a newcomer when one session type is in view", () => {
+    const mixed = sessions.map((s, i) => ({ ...s, sessionType: i < 12 ? "practice" : "game" }));
+    const rows = rowsFor("a", mixed, confirmedAt([0, 1, 12, 13]));
+    const games = mixed.slice(12);
+    // Their first signup for the sport was a practice, long before these games.
+    expect(playersFor(games, rows).get("a")!.category).toBe("regular");
   });
 
   it("leaves out players with no response in view", () => {
@@ -310,7 +348,7 @@ describe("computePlayers", () => {
       ...rowsFor("gone", sessions, confirmedAt([0, 1])),
       ...rowsFor("sometimes", sessions, confirmedAt([5, 13])),
     ];
-    const players = computePlayers(sessions, rows, firstActiveDates(rows));
+    const players = [...playersFor(sessions, rows).values()];
     expect(countByCategory(players)).toEqual({
       regular: 1,
       newcomer: 1,
@@ -323,6 +361,8 @@ describe("computePlayers", () => {
     const empty = emptyPlayerSummary("me", 3);
     expect(empty.states).toEqual(["none", "none", "none"]);
     expect(empty).toMatchObject({ signedUp: 0, waitlisted: 0, droppedOut: 0 });
+    expect(empty.category).toBe("occasional");
+    expect(emptyPlayerSummary("me", 3, "stopped").category).toBe("stopped");
   });
 });
 

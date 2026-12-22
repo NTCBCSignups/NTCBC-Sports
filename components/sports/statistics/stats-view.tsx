@@ -20,6 +20,7 @@ import {
   type ParticipationState,
   type TimeRangeWeeks,
   classificationWindows,
+  classifyPlayers,
   computeCalendarCorrelation,
   computeCalendarStats,
   computePlayers,
@@ -77,15 +78,31 @@ export default function StatsView({
     [data.sessions],
   );
 
-  // ── Derived data: one list of sessions scopes everything below ──
+  // ── Derived data ───────────────────────────────────────────────
 
+  // Who is a regular, a newcomer and so on is decided from every session of
+  // the types in view, never from the time range. Switching 4W / 12W / All
+  // changes which sessions and players are shown, not what the groups mean.
+  const groups = useMemo(() => {
+    const reference = sessionsInRange(data.sessions, {
+      weeks: 0,
+      types: typeFilter,
+      today: data.today,
+    });
+    return {
+      categories: classifyPlayers(reference, data.signupRows, firstActiveDates(data.signupRows)),
+      windows: classificationWindows(reference.length),
+    };
+  }, [data.sessions, data.signupRows, data.today, typeFilter]);
+
+  // One list of sessions scopes everything below.
   const view = useMemo(() => {
     const sessions = sessionsInRange(data.sessions, {
       weeks: timeRange,
       types: typeFilter,
       today: data.today,
     });
-    const players = computePlayers(sessions, data.signupRows, firstActiveDates(data.signupRows));
+    const players = computePlayers(sessions, data.signupRows, groups.categories);
     const legendStates: ParticipationState[] = [
       "signedUp",
       ...(players.some((p) => p.waitlisted > 0) ? (["waitlisted"] as const) : []),
@@ -98,11 +115,10 @@ export default function StatsView({
       legendStates,
       totals: computeSessionTotals(sessions, data.signupRows),
       counts: countByCategory(players),
-      windows: classificationWindows(sessions.length),
       // More than one session type in view: name the type wherever a session is shown.
       showType: new Set(sessions.map((s) => s.sessionType)).size > 1,
     };
-  }, [data.sessions, data.signupRows, data.today, timeRange, typeFilter]);
+  }, [data.sessions, data.signupRows, data.today, timeRange, typeFilter, groups]);
 
   const calendar = useMemo(() => {
     const rows = isPersonal
@@ -116,7 +132,8 @@ export default function StatsView({
     };
   }, [data.calendarUsage, data.signupRows, data.users, isPersonal, userId]);
 
-  const { sessions, players, windows, counts } = view;
+  const { sessions, players, counts } = view;
+  const { windows } = groups;
   const span = formatSessionSpan(sessions);
   const subtitle = span
     ? `${span} · ${sessions.length} ${sessions.length === 1 ? "session" : "sessions"}`
@@ -187,7 +204,7 @@ export default function StatsView({
             sport={sport}
             player={
               players.find((p) => p.userId === userId) ??
-              emptyPlayerSummary(userId, sessions.length)
+              emptyPlayerSummary(userId, sessions.length, groups.categories.get(userId))
             }
             sessions={sessions}
             typeLabel={typeLabel}
@@ -196,18 +213,18 @@ export default function StatsView({
           />
         ) : (
           <>
-            {/* The tiles describe the sessions in view, so they go when there are none. */}
+            {/* The tiles count the players in view, so they go when there are no sessions. */}
             {sessions.length > 0 && (
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <MetricTile
                   label="Total players"
                   value={players.length}
-                  detail="Responded to a session"
+                  detail="Responded in this period"
                 />
                 <MetricTile
                   label="Active regulars"
                   value={counts.regular}
-                  detail={`${windows.regularMin}+ signups`}
+                  detail={`${windows.regularMin}+ signups overall`}
                 />
                 <MetricTile
                   label="Newcomers"
@@ -219,6 +236,11 @@ export default function StatsView({
                   value={counts.stopped}
                   detail={`None in the last ${sessionCountLabel(windows.recent)}`}
                 />
+                <p className="col-span-full text-xs text-muted-foreground">
+                  Groups are decided from every session
+                  {typeFilter.length > 0 ? " of the selected types" : ""}, so they mean the same in
+                  any time range. The numbers count players who responded in this period.
+                </p>
               </div>
             )}
 
